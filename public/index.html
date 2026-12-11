@@ -998,6 +998,9 @@
     position: absolute; inset: 0; pointer-events: none; z-index: 2;
     background: radial-gradient(ellipse 58% 60% at 50% 50%, transparent 48%, rgba(0,0,0,0.68) 72%, #000000 94%);
   }
+  #top, #how, #pipeline, #workspace, #about { scroll-margin-top: 76px; }
+  .finding-grid .item { opacity: 1 !important; transform: none !important; }
+  .footer-split { padding-right: 76px !important; }
 </style>
 </head>
 <body>
@@ -1020,8 +1023,8 @@
   <button class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
   <nav class="nav" id="mainNav" aria-label="Main navigation">
     <a href="#top" data-nav="top">Home</a>
-    <a href="#pipeline" data-nav="pipeline">Pipeline</a>
     <a href="#how" data-nav="how">How it works</a>
+    <a href="#pipeline" data-nav="pipeline">Pipeline</a>
     <a href="#workspace" data-nav="workspace">Audit</a>
     <a href="#about" data-nav="about">About</a>
     <a href="#workspace" class="nav-cta">Launch audit &rsaquo;</a>
@@ -1046,7 +1049,7 @@
       <p class="tagline">Paste a message from WhatsApp or email. BriefReady separates what the client actually said from what is unclear or missing, quotes their exact words, and writes the questions to send back.</p>
       <div class="hero-cta">
         <a class="btn btn-white" href="#workspace">Audit a brief &rsaquo;</a>
-        <a class="btn btn-ghost" href="#sample-run" onclick="document.getElementById('sample')?.click()">Try a sample</a>
+        <a class="btn btn-ghost" href="#workspace" onclick="document.getElementById('sample')?.click()">Try a sample</a>
         <a class="h2-link" href="#how">See how it works &rsaquo;</a>
 
       </div>
@@ -1279,14 +1282,29 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 
 const navLinks = document.querySelectorAll('.nav a[data-nav]');
-const spy = new IntersectionObserver((entries) => {
-  for (const e of entries) {
-    if (e.isIntersecting) {
-      navLinks.forEach((a) => a.classList.toggle('active', a.dataset.nav === e.target.id));
+const spyIds = ['top', 'how', 'pipeline', 'workspace', 'about'];
+function updateSpy() {
+  const y = window.scrollY;
+  const nearBottom = window.innerHeight + y >= document.documentElement.scrollHeight - 40;
+  let active = 'top';
+  if (nearBottom) {
+    active = 'about';
+  } else {
+    for (const id of spyIds) {
+      const el = $(id);
+      if (el && el.getBoundingClientRect().top <= 140) active = id;
     }
   }
-}, { rootMargin: '-40% 0px -55% 0px' });
-['top', 'how', 'workspace', 'about'].forEach((id) => { const el = $(id); if (el) spy.observe(el); });
+  navLinks.forEach((a) => a.classList.toggle('active', a.dataset.nav === active));
+}
+window.addEventListener('scroll', updateSpy, { passive: true });
+updateSpy();
+document.querySelectorAll('a[href="#top"]').forEach((a) => {
+  a.addEventListener('click', (e) => {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
 
 /* ============ MOBILE NAV ============ */
 $('navToggle').addEventListener('click', () => {
@@ -1471,7 +1489,26 @@ function updatePillarMatrix(pillars) {
 
 /* ============ SAMPLE BRIEF ============ */
 const SAMPLE_BRIEF = `Hi, I need a modern website for my bakery. Something clean and professional with an online order form. I want it done ASAP. My email is john@example.com and phone +91 98765 43210. Budget is flexible. I'll send you photos of the shop. The site should look good on mobile too.`;
+const EMPTY_RESULTS_HTML = `<div class="findings-columns">
+  <div class="finding-col"><div class="finding-group-head g-confirmed">&check; Confirmed<span class="g-count">0</span></div><p class="meta" style="margin:12px 0 0;">Verbatim span-locked claims appear here.</p></div>
+  <div class="finding-col"><div class="finding-group-head g-unclear">? Unclear<span class="g-count">0</span></div><p class="meta" style="margin:12px 0 0;">Ambiguities split into Option A / B appear here.</p></div>
+  <div class="finding-col"><div class="finding-group-head g-missing">&times; Missing<span class="g-count">0</span></div><p class="meta" style="margin:12px 0 0;">Unstated delivery pillars stay locked as [To be confirmed].</p></div>
+</div>`;
+
+function clearResults() {
+  lastAudit = null;
+  $('results').innerHTML = EMPTY_RESULTS_HTML;
+  $('summary').innerHTML = '';
+  $('questions').innerHTML = '<p class="meta">Run an audit to generate Blocker-first client questions.</p>';
+  if ($('draftBrief')) $('draftBrief').value = '';
+  $('exportBar').style.display = 'none';
+  $('status').className = 'status-line';
+  $('status').textContent = '';
+  resetPipeline();
+}
+
 function loadSample() {
+  clearResults();
   $('input').value = SAMPLE_BRIEF;
   logLine('Sample brief loaded (bakery scenario from the PDF).');
   toast('Sample brief loaded');
@@ -1479,13 +1516,7 @@ function loadSample() {
 $('sample').addEventListener('click', loadSample);
 $('clear').addEventListener('click', () => {
   $('input').value = '';
-  $('results').innerHTML = '';
-  $('summary').innerHTML = '';
-  $('questions').innerHTML = '<p class="meta">Run an audit to generate questions.</p>';
-  if ($('draftBrief')) $('draftBrief').value = '';
-  $('exportBar').style.display = 'none';
-  $('status').textContent = '';
-  resetPipeline();
+  clearResults();
   logLine('Workspace cleared.');
 });
 
@@ -1506,10 +1537,21 @@ function download(filename, content, type) {
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
-$('copyBrief')?.addEventListener('click', () => {
-  const val = $('draftBrief')?.value || '';
-  if (!val) return;
-  navigator.clipboard.writeText(val).then(() => toast('Brief & checklist copied'));
+async function copyText(text, okMsg) {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(okMsg);
+    logLine(okMsg, true);
+  } catch {
+    toast('Clipboard blocked — use Export instead');
+  }
+}
+$('copyBrief')?.addEventListener('click', () => copyText($('draftBrief')?.value || '', 'Brief & checklist copied'));
+$('copyQuestions').addEventListener('click', () => {
+  if (!lastAudit) return;
+  const text = lastAudit.questions.map((q, i) => `${i + 1}. [${q.rank}] ${q.pillar}: ${q.question}`).join('\n');
+  copyText(text, 'Questions copied to clipboard');
 });
 $('exportMd').addEventListener('click', () => {
   if (!lastAudit) return;
@@ -1525,12 +1567,6 @@ $('exportJson').addEventListener('click', () => {
   download('briefready-findings.json', JSON.stringify(lastAudit, null, 2), 'application/json');
   logLine('Exported findings as JSON.', true);
   toast('Findings exported (.json)');
-});
-$('copyQuestions').addEventListener('click', async () => {
-  if (!lastAudit) return;
-  const text = lastAudit.questions.map((q, i) => `${i + 1}. [${q.rank}] ${q.pillar}: ${q.question}`).join('\n');
-  try { await navigator.clipboard.writeText(text); toast('Questions copied to clipboard'); logLine('Questions copied to clipboard.', true); }
-  catch { toast('Clipboard blocked — use Export instead'); }
 });
 
 /* ============ RENDER ============ */
@@ -1567,8 +1603,10 @@ $('run').addEventListener('click', async () => {
     updatePillarMatrix(data.pillars || {});
     $('exportBar').style.display = 'flex';
     const ms = Math.round(performance.now() - t0);
+    const modeLabel = data.mode === 'llm-adversarial' ? 'LLM Adversarial' : 'Deterministic Fallback';
+    const errNote = data.llm_error ? ` (LLM fallback: ${data.llm_error.slice(0, 80)})` : '';
     status.className = 'status-line done';
-    status.textContent = `✓ Done — ${data.input_chars} chars analysed, ${data.items.length} findings, ${data.questions.length} questions in ${ms}ms.`;
+    status.textContent = `✓ Done [${modeLabel}] — ${data.input_chars} chars analysed, ${data.items.length} findings, ${data.questions.length} questions in ${ms}ms.${errNote}`;
     logLine(`Audit complete in ${ms}ms — readiness ${data.readiness_pct ?? '?'}%.`, true);
   } catch (e) {
     status.className = 'status-line error';
@@ -1619,22 +1657,22 @@ $('run').addEventListener('click', async () => {
       }
     });
 
-    const pct = Math.round(((step + 1) / cards.length) * 100);
+    const pct = step >= cards.length ? 100 : Math.round(((step + 1) / cards.length) * 100);
     barFill.style.width = pct + '%';
-    if (step === cards.length - 1) {
+    if (step >= cards.length) {
       sumPill.className = 'lp-pill lp-pass';
       sumPill.innerHTML = '&check; Complete';
     } else {
       sumPill.className = 'lp-pill lp-check';
       sumPill.textContent = 'Checking...';
     }
-    sumBody.innerHTML = logs.slice(0, step + 1).slice(-3).map((l) => `<p>${l}</p>`).join('');
+    sumBody.innerHTML = logs.slice(0, Math.min(step + 1, logs.length)).slice(-3).map((l) => `<p>${l}</p>`).join('');
   }
 
   renderStep();
   setInterval(() => {
     if (paused) return;
-    step = (step + 1) % cards.length;
+    step = (step + 1) % (cards.length + 1);
     renderStep();
   }, 1500);
 
