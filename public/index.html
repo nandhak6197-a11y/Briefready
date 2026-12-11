@@ -1288,7 +1288,7 @@ function updateSpy() {
   } else {
     for (const id of spyIds) {
       const el = $(id);
-      if (el && el.getBoundingClientRect().top <= 140) active = id;
+      if (el && el.getBoundingClientRect().top <= 220) active = id;
     }
   }
   navLinks.forEach((a) => a.classList.toggle('active', a.dataset.nav === active));
