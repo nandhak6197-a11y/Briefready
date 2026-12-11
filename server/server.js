@@ -144,15 +144,23 @@ async function handleAudit(req, res) {
   // Stage 3: Span-Lock Gate — deterministic, cannot be bypassed.
   const rawLocked = spanLockGate(masked, items);
 
-  // Deduplicate findings by (status, pillar, normalized quote), preferring richer Option A/B entries.
-  const dedupMap = new Map();
+  // Deduplicate findings by (status, pillar, quote) including substring overlap (e.g. "ASAP" vs "done ASAP").
+  const score = (x) => (x.option_a && x.option_b ? 2 : 0) + (x.note ? 1 : 0);
+  const deduped = [];
   for (const it of rawLocked) {
-    const key = `${it.status}|${it.pillar}|${String(it.source_quote || '').trim().toLowerCase()}`;
-    const prev = dedupMap.get(key);
-    const score = (x) => (x.option_a && x.option_b ? 2 : 0) + (x.note ? 1 : 0);
-    if (!prev || score(it) > score(prev)) dedupMap.set(key, it);
+    const q = String(it.source_quote || '').trim().toLowerCase();
+    const idx = deduped.findIndex((prev) => {
+      if (prev.status !== it.status || prev.pillar !== it.pillar) return false;
+      const pq = String(prev.source_quote || '').trim().toLowerCase();
+      if (!q && !pq) return true;
+      return q && pq && (q === pq || q.includes(pq) || pq.includes(q));
+    });
+    if (idx === -1) {
+      deduped.push(it);
+    } else if (score(it) > score(deduped[idx]) || (score(it) === score(deduped[idx]) && q.length < String(deduped[idx].source_quote || '').trim().length)) {
+      deduped[idx] = it;
+    }
   }
-  const deduped = [...dedupMap.values()];
 
   // A pillar is Missing only if it has NEITHER Confirmed NOR Unclear findings.
   const coveredPillars = new Set(

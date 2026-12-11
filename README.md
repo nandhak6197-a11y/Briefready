@@ -1,35 +1,54 @@
 # BriefReady — Evidence-Locked Project Brief Review & Ambiguity Auditor
 
-Round 2 working prototype. Built end-to-end per `BriefReady_Round1_Plan_NandhaK.pdf`.
+Round 2 working build for the **TryHackingMe Hackathon (We Code Coders)**.
 
-## Run
+- **Live Deployment:** https://briefready-old8.onrender.com/ (Public, no sign-in required)
+- **Source Repository:** https://github.com/nandhak6197-a11y/Briefready (`main` branch)
+- **Team:** `BriefReady` · **Participant:** Nandha K (`nandhak123456789@gmail.com`)
 
-```
-cd E:\briefready
+---
+
+## Run Locally in Under 60 Seconds
+
+Requires **Node.js `>=20`** (zero external npm dependencies):
+
+```bash
+git clone https://github.com/nandhak6197-a11y/Briefready.git
+cd Briefready
 npm start            # serves http://localhost:4700
-npm test             # 7 unit tests (Span-Lock Gate, audit, PII)
+npm test             # runs 21 automated tests (Span-Lock, PII, Audit, Contradictions, Risk)
 ```
 
-## Architecture (maps to PDF stages)
+### Optional LLM Mode (2-Key Groq Failover)
+Copy `.env.example` to `.env` and add your Groq API keys:
+```env
+GROQ_API_KEYS=gsk_your_first_key,gsk_your_second_key
+```
+Default model: `qwen/qwen3.8-27b` (via Groq OpenAI-compatible API). If Key 1 rate-limits or fails, the server automatically rotates to Key 2, and falls back cleanly to the deterministic rule engine if offline.
 
-| PDF stage | File | Notes |
+---
+
+## Architecture (7-Layer Evidence-Locked Pipeline)
+
+| Layer | File | Responsibility |
 |---|---|---|
-| Stage 0 PII masking | `lib/pii.js` | client-side regex redaction before any model call |
-| Stage 1 Extractor | `lib/llm.js` | schema-constrained JSON extraction (OpenAI-compatible) |
-| Stage 2 Adversarial Skeptic | `lib/llm.js` | Two-Builder Test pass |
-| Stage 3 Span-Lock Gate | `lib/spanlock.js` | **pure code** — verbatim quote verification, no model can bypass |
-| Stage 4 UI | `public/index.html` | split-pane, click-to-cite, status badges |
-| Stage 5 Question composer | `lib/audit.js` | blocker-ranked A/B questions |
-| Stage 6 Fallback | `lib/audit.js` | deterministic rule scanner when no LLM key |
-| Stage 7 Readiness | `lib/audit.js` | confirmed pillars / 5 |
+| **1. Input & PII Guard** | `lib/pii.js` | Masks emails & phone numbers before any LLM call or audit pass |
+| **2. Extractor + Skeptic** | `lib/llm.js` | 2-pass schema-constrained extraction across 5 Universal Delivery Pillars + Two-Builder Test (Option A / B) |
+| **3. Pattern Backstop** | `lib/patterns.js` | Curated ambiguity pattern scanner merged before verification |
+| **4. Deterministic Fallback** | `lib/audit.js` | Pure-code rule engine & Blocker-ranked client question composer |
+| **5. Span-Lock Gate** | `lib/spanlock.js` | Pure-code verbatim & whitespace-normalised quote verifier; downgrades fabricated quotes |
+| **6. HTTP & Deduplication** | `server/server.js` | Zero-dependency HTTP server (`GET /api/health`, `POST /api/audit`), 2-key failover, substring dedup |
+| **7. Review UI** | `public/index.html` | 3-column Confirmed/Unclear/Missing grid, editable Draft Brief & Deliverables Checklist, Copy/Export |
 
-## LLM mode
+### Round 3 Foundation Modules (Tested in `tests/round4.test.js`)
+- `lib/threads.js` — Cross-message reply merge & unit-normalised contradiction detection (`2 weeks` vs `14d`, `50k` vs `50,000`)
+- `lib/risk.js` — Pre-quote Scope Risk Score (`0–100`)
+- `lib/benchmark.js` — 5-probe seeded corpus benchmark (`H1–H5` all passing)
 
-Set `BRIEFREADY_LLM_KEY` (and optionally `BRIEFREADY_LLM_URL`, `BRIEFREADY_LLM_MODEL`)
-then restart. Without a key the app runs in deterministic-fallback mode — fully functional.
+---
 
-## Complexity (honest)
+## Verification
 
-- Span-Lock verification: O(n·m) per quote (n = text length, m = quote length); linear scan per quote.
-- Audit pipeline: O(T) time, O(T) space per brief; 0 or 2 LLM calls per brief.
-- No compute bottlenecks; I/O-bound on LLM when configured.
+- `npm test`: **21/21 tests passing** (`tests/audit.test.js` 7/7 + `tests/round4.test.js` 14/14)
+- `node -e "import('./lib/benchmark.js').then(m => console.log(m.runBenchmark().all_pass))"`: `true` (5/5 probes)
+- Live Render health check: `GET https://briefready-old8.onrender.com/api/health` → `{"ok":true,"llm_configured":true}`
