@@ -1,0 +1,14 @@
+{
+  "name": "briefready",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BriefReady: Evidence-Locked Project Brief Review and Ambiguity Auditor",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
