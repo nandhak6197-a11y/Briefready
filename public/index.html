@@ -1187,12 +1187,15 @@
             </div>
           </div>
         </div>
+        <h3 style="margin-top:22px;">Editable draft brief &amp; deliverables checklist</h3>
+        <textarea id="draftBrief" style="min-height:170px; margin-top:6px;" placeholder="Run an audit to generate an editable draft brief and deliverables checklist..."></textarea>
         <h3 style="margin-top:22px;">Client questions</h3>
         <div id="questions"><p class="meta">Run an audit to generate Blocker-first client questions.</p></div>
         <div class="export-bar" id="exportBar" style="display:none;">
+          <button class="btn btn-white" id="copyBrief">Copy brief &amp; checklist</button>
+          <button class="btn btn-ghost" id="copyQuestions">Copy questions</button>
           <button class="btn btn-ghost" id="exportMd">Export questions (.md)</button>
           <button class="btn btn-ghost" id="exportJson">Export findings (.json)</button>
-          <button class="btn btn-ghost" id="copyQuestions">Copy questions</button>
         </div>
 
       </div>
@@ -1406,6 +1409,29 @@ function render(data) {
     ? '<ol class="questions">' + data.questions.map((q) => `<li><span class="badge ${q.rank === 'Blocker' ? 'b-blocker' : 'b-shaper'}">${esc(q.rank)}</span> <strong>${esc(q.pillar)}</strong> — ${esc(q.question)}</li>`).join('') + '</ol>'
     : 'No questions generated.';
 
+  const confirmedList = (data.items || []).filter((it) => statusOf(it) === 'confirmed');
+  const unclearList = (data.items || []).filter((it) => statusOf(it) === 'unclear');
+  const missingList = (data.items || []).filter((it) => statusOf(it) === 'missing');
+  const briefLines = [
+    `# Project Brief & Deliverables Checklist (Readiness: ${data.readiness}/5 — ${data.readiness_pct}%)`,
+    '',
+    '## Confirmed Requirements (Verbatim Span-Locked)',
+    ...(confirmedList.length
+      ? confirmedList.map((it) => `- [x] **${it.pillar}**: "${it.source_quote}"`)
+      : ['- [ ] None confirmed yet — [To be confirmed]']),
+    '',
+    '## Unclear Items (Needs Client Decision)',
+    ...(unclearList.length
+      ? unclearList.map((it) => `- [ ] **${it.pillar}**: "${it.source_quote}" — [To be confirmed${it.option_a && it.option_b ? `: ${it.option_a.replace(/^Option A:\s*/i, '')} vs ${it.option_b.replace(/^Option B:\s*/i, '')}` : ''}]`)
+      : ['- None']),
+    '',
+    '## Missing Decisions',
+    ...(missingList.length
+      ? missingList.map((it) => `- [ ] **${it.pillar}**: [To be confirmed]`)
+      : ['- None']),
+  ];
+  if ($('draftBrief')) $('draftBrief').value = briefLines.join('\n');
+
   // staggered reveal of findings + questions
   document.querySelectorAll('#results .item').forEach((el, i) => {
     el.dataset.revealDelay = Math.min(i * 70, 700);
@@ -1496,6 +1522,7 @@ $('clear').addEventListener('click', () => {
   $('results').innerHTML = '';
   $('summary').innerHTML = '';
   $('questions').innerHTML = '<p class="meta">Run an audit to generate questions.</p>';
+  if ($('draftBrief')) $('draftBrief').value = '';
   $('exportBar').style.display = 'none';
   $('status').textContent = '';
   resetPipeline();
@@ -1519,6 +1546,11 @@ function download(filename, content, type) {
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
 }
+$('copyBrief')?.addEventListener('click', () => {
+  const val = $('draftBrief')?.value || '';
+  if (!val) return;
+  navigator.clipboard.writeText(val).then(() => toast('Brief & checklist copied'));
+});
 $('exportMd').addEventListener('click', () => {
   if (!lastAudit) return;
   const md = ['# BriefReady — Client Questions', '',
