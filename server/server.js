@@ -62,7 +62,7 @@ function llmConfigs() {
       apiKey,
       provider: isGroq ? 'groq' : 'openai',
       baseUrl: process.env.BRIEFREADY_LLM_BASE || (isGroq ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1'),
-      model: process.env.BRIEFREADY_LLM_MODEL || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini'),
+      model: process.env.BRIEFREADY_LLM_MODEL || (isGroq ? 'qwen/qwen3.8-27b' : 'gpt-4o-mini'),
       timeoutMs: Number(process.env.BRIEFREADY_LLM_TIMEOUT_MS || 30000),
     };
   });
