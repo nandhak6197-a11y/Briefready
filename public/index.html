@@ -1253,18 +1253,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
   window.addEventListener('resize', resize, { passive: true });
 
   function spawnShooter(now) {
-    const startX = Math.random() * W * 0.85;
-    const startY = Math.random() * H * 0.45;
-    const speed = 7 + Math.random() * 5;
-    const angle = Math.PI * (0.14 + Math.random() * 0.12);
+    if (shooters.length > 0) return;
+    const startX = Math.random() * W * 0.65;
+    const startY = Math.random() * H * 0.3;
+    const speed = 3.2;
+    const angle = Math.PI * 0.18;
     shooters.push({
       x: startX, y: startY,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      len: 70 + Math.random() * 60,
-      alpha: 0.75,
+      len: 85,
+      alpha: 0.48,
     });
-    nextShoot = now + 2600 + Math.random() * 3400;
+    nextShoot = now + 5500 + Math.random() * 3500;
   }
 
   function frame(now) {
@@ -1296,7 +1297,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
         ctx.stroke();
         sh.x += sh.vx;
         sh.y += sh.vy;
-        sh.alpha -= 0.011;
+        sh.alpha -= 0.0045;
         if (sh.alpha <= 0 || sh.x > W + 100 || sh.y > H + 100) shooters.splice(i, 1);
       }
     }
