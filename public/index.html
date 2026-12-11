@@ -997,6 +997,27 @@
   #top, #how, #pipeline, #workspace, #about { scroll-margin-top: 76px; }
   .finding-grid .item { opacity: 1 !important; transform: none !important; }
   .footer-split { padding-right: 76px !important; }
+  .raw-spotlight {
+    margin-top: 12px; padding: 12px 14px; border-radius: 4px;
+    background: rgba(8, 10, 16, 0.88); border: 1px solid rgba(112, 128, 196, 0.22);
+    box-shadow: inset 0 1px 4px rgba(0,0,0,0.75);
+    font-size: 13.5px; line-height: 1.6; color: #a1a1aa;
+    white-space: pre-wrap;
+  }
+  .raw-spotlight-head {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #71717a; margin-bottom: 6px;
+  }
+  .raw-spotlight mark.hl-ok {
+    background: rgba(110, 231, 183, 0.22); color: #86efac;
+    padding: 1px 4px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(110, 231, 183, 0.45);
+  }
+  .raw-spotlight mark.hl-wa {
+    background: rgba(194, 166, 107, 0.24); color: #f3d692;
+    padding: 1px 4px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(194, 166, 107, 0.5);
+  }
+  .finding-grid .item[data-quote] { cursor: pointer; }
+  .finding-grid .item.is-spotlit { border-color: rgba(217, 195, 140, 0.55) !important; background: rgba(30, 34, 52, 0.75) !important; }
 </style>
 </head>
 <body>
@@ -1165,8 +1186,13 @@
         <div class="controls">
           <button class="btn btn-white" id="run">Run audit &rsaquo;</button>
           <button class="btn btn-ghost" id="sample">Load sample brief</button>
+          <button class="btn btn-ghost" id="simulateReply">Simulate client reply</button>
           <button class="btn btn-ghost" id="clear">Clear</button>
           <label class="toggle"><input type="checkbox" id="useLlm" /> Use LLM pipeline</label>
+        </div>
+        <div class="raw-spotlight" id="rawSpotlight" style="display:none;">
+          <div class="raw-spotlight-head">Span-Lock Source Spotlight &mdash; hover or click any finding below to verify verbatim quote</div>
+          <div id="rawSpotlightBody"></div>
         </div>
         <div class="status-line" id="status"></div>
         <div class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run · <kbd>Ctrl</kbd> + <kbd>L</kbd> to load sample · <kbd>Esc</kbd> to clear</div>
@@ -1368,7 +1394,7 @@ function render(data) {
           <div class="finding-group-head ${g.cls}">${g.icon} ${g.label}<span class="g-count">${list.length}</span></div>
           <div class="finding-grid">
           ${list.length ? list.map((it) => `
-            <div class="item">
+            <div class="item" ${it.source_quote ? `data-quote="${esc(it.source_quote)}" data-status="${statusOf(it)}"` : ''}>
               <div class="item-pillar">${esc(it.pillar)}</div>
               ${it.source_quote ? `<div class="quote">“${esc(it.source_quote)}”</div>` : '<div class="meta">Not mentioned — to be confirmed</div>'}
               ${it.option_a && it.option_b ? `<div class="opts"><b>A</b> ${esc(it.option_a.replace(/^Option A:\s*/i, ''))}<br><b>B</b> ${esc(it.option_b.replace(/^Option B:\s*/i, ''))}</div>` : ''}
@@ -1405,6 +1431,7 @@ function render(data) {
       : ['- None']),
   ];
   if ($('draftBrief')) $('draftBrief').value = briefLines.join('\n');
+  renderSpotlight('');
 
   // staggered reveal of findings + questions
   document.querySelectorAll('#results .item').forEach((el, i) => {
@@ -1416,6 +1443,37 @@ function render(data) {
     revealObserver.observe(el);
   });
 }
+
+function renderSpotlight(quote, status) {
+  const box = $('rawSpotlight');
+  const body = $('rawSpotlightBody');
+  const raw = $('input')?.value || '';
+  if (!box || !body || !raw.trim()) { if (box) box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  if (!quote) { body.textContent = raw; return; }
+  const idx = raw.toLowerCase().indexOf(quote.toLowerCase());
+  if (idx === -1) { body.textContent = raw; return; }
+  const cls = status === 'confirmed' ? 'hl-ok' : 'hl-wa';
+  body.innerHTML = esc(raw.slice(0, idx))
+    + `<mark class="${cls}">${esc(raw.slice(idx, idx + quote.length))}</mark>`
+    + esc(raw.slice(idx + quote.length));
+}
+
+$('results').addEventListener('mouseover', (e) => {
+  const card = e.target.closest('.item[data-quote]');
+  if (!card) return;
+  document.querySelectorAll('#results .item.is-spotlit').forEach((el) => el.classList.remove('is-spotlit'));
+  card.classList.add('is-spotlit');
+  renderSpotlight(card.dataset.quote, card.dataset.status);
+});
+$('results').addEventListener('click', (e) => {
+  const card = e.target.closest('.item[data-quote]');
+  if (!card) return;
+  document.querySelectorAll('#results .item.is-spotlit').forEach((el) => el.classList.remove('is-spotlit'));
+  card.classList.add('is-spotlit');
+  renderSpotlight(card.dataset.quote, card.dataset.status);
+  $('rawSpotlight')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
 
 /* ============ SCROLL PROGRESS + BACK TO TOP ============ */
 const progressEl = $('scrollProgress');
@@ -1497,6 +1555,7 @@ function clearResults() {
   $('summary').innerHTML = '';
   $('questions').innerHTML = '<p class="meta">Run an audit to generate Blocker-first client questions.</p>';
   if ($('draftBrief')) $('draftBrief').value = '';
+  if ($('rawSpotlight')) $('rawSpotlight').style.display = 'none';
   $('exportBar').style.display = 'none';
   $('status').className = 'status-line';
   $('status').textContent = '';
@@ -1510,6 +1569,15 @@ function loadSample() {
   toast('Sample brief loaded');
 }
 $('sample').addEventListener('click', loadSample);
+const CLIENT_REPLY_SAMPLE = `\n\n[Client Reply]: 4 pages (Home, Menu, Gallery, Contact). Menu will be an editable web page. Target launch is Dec 20 (budget ₹35,000). I will send all photos and text by Dec 14. Finished when all 4 pages work on mobile & desktop with 2 revision rounds.`;
+$('simulateReply')?.addEventListener('click', () => {
+  if (!$('input').value.trim()) $('input').value = SAMPLE_BRIEF;
+  if (!$('input').value.includes('[Client Reply]:')) {
+    $('input').value = $('input').value.trimEnd() + CLIENT_REPLY_SAMPLE;
+  }
+  toast('Client reply added — re-auditing...');
+  $('run').click();
+});
 $('clear').addEventListener('click', () => {
   $('input').value = '';
   clearResults();
@@ -1545,9 +1613,15 @@ async function copyText(text, okMsg) {
 }
 $('copyBrief')?.addEventListener('click', () => copyText($('draftBrief')?.value || '', 'Brief & checklist copied'));
 $('copyQuestions').addEventListener('click', () => {
-  if (!lastAudit) return;
-  const text = lastAudit.questions.map((q, i) => `${i + 1}. [${q.rank}] ${q.pillar}: ${q.question}`).join('\n');
-  copyText(text, 'Questions copied to clipboard');
+  if (!lastAudit || !lastAudit.questions?.length) return;
+  const lines = [
+    "Hi! Thanks for sharing the project details. Before I lock in the timeline and quote, could you confirm these quick points so we're aligned?",
+    '',
+    ...lastAudit.questions.map((q, i) => `${i + 1}. ${q.question}`),
+    '',
+    "Once you reply with your choices, I'll finalize the deliverables checklist and get started!",
+  ];
+  copyText(lines.join('\n'), 'Ready-to-send client message copied');
 });
 $('exportMd').addEventListener('click', () => {
   if (!lastAudit) return;
