@@ -162,15 +162,42 @@ async function handleAudit(req, res) {
     }
   }
 
-  // A pillar is Missing only if it has NEITHER Confirmed NOR Unclear findings.
-  const coveredPillars = new Set(
+  // Resolve cross-status conflicts on identical spans: if a phrase is flagged Unclear, do not also list it Confirmed.
+  const unclearQuotes = new Set(
     deduped
+      .filter((it) => it.status === 'Unclear' && it.source_quote)
+      .map((it) => String(it.source_quote).trim().toLowerCase())
+  );
+  const resolved = deduped.filter((it) => {
+    if (it.status !== 'Confirmed') return true;
+    const q = String(it.source_quote || '').trim().toLowerCase();
+    return !q || !unclearQuotes.has(q);
+  });
+
+  // A pillar is Missing iff it has NEITHER Confirmed NOR Unclear findings.
+  const coveredPillars = new Set(
+    resolved
       .filter((it) => it.status === 'Confirmed' || it.status === 'Unclear')
       .map((it) => it.pillar)
   );
-  const locked = deduped.filter(
+  const missingPillars = PILLARS.filter((p) => !coveredPillars.has(p));
+
+  const locked = resolved.filter(
     (it) => it.status !== 'Missing' || !coveredPillars.has(it.pillar)
   );
+  // Ensure every unstated pillar is represented in the Missing column (in both LLM and deterministic modes).
+  const existingMissing = new Set(locked.filter((it) => it.status === 'Missing').map((it) => it.pillar));
+  for (const p of missingPillars) {
+    if (!existingMissing.has(p)) {
+      locked.push({
+        pillar: p,
+        status: 'Missing',
+        source_quote: '',
+        span_locked: true,
+        note: 'Not mentioned — to be confirmed',
+      });
+    }
+  }
 
   // Stage 7: readiness + question ranking (recomputed from locked items).
   const pillarCounts = Object.fromEntries(PILLARS.map((p) => [p, 0]));
@@ -181,7 +208,6 @@ async function handleAudit(req, res) {
   }
   const confirmedPillars = PILLARS.filter((p) => pillarCounts[p] > 0);
   const readiness = confirmedPillars.length;
-  const missingPillars = PILLARS.filter((p) => !coveredPillars.has(p));
 
   const ASK = {
     'Deliverable Artifact': 'What exactly should be delivered? (e.g. number of pages or screens)',
@@ -217,6 +243,7 @@ async function handleAudit(req, res) {
     mode,
     llm_error,
     pii_masked,
+    masked_text: masked,
     readiness,
     readiness_pct: Math.round((readiness / 5) * 100),
     pillars: pillarCounts,

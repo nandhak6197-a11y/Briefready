@@ -1037,6 +1037,15 @@
     font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
     font-size: 11.5px; font-weight: 600; font-style: italic; letter-spacing: 0.02em; color: #a1a1aa;
   }
+  /* ===== Layout & polish overrides ===== */
+  .finding-col-unclear .finding-grid { grid-template-columns: 1fr !important; }
+  textarea, .finding-grid .item, .raw-spotlight, #questions, ol.questions li {
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  #questions { padding-right: 16px; }
+  .toast {
+    top: 78px !important; right: 24px !important; bottom: auto !important; left: auto !important;
+  }
 </style>
 </head>
 <body>
@@ -1202,7 +1211,7 @@
       <div class="panel">
         <div class="panel-head">
           <h3>Client brief (raw)</h3>
-          <span class="lp-pill lp-pass">PII Masking: Active</span>
+          <span class="lp-pill lp-pass">PII Masking: Active (Masked Before API)</span>
         </div>
         <textarea id="input" placeholder="Paste the client's message here…&#10;&#10;e.g. &quot;I need a modern website for my bakery, ASAP. john@example.com&quot;"></textarea>
         <div class="controls">
@@ -1213,7 +1222,7 @@
           <label class="toggle"><input type="checkbox" id="useLlm" /> Use LLM pipeline</label>
         </div>
         <div class="raw-spotlight" id="rawSpotlight" style="display:none;">
-          <div class="raw-spotlight-head">Span-Lock Source Spotlight &mdash; hover or click any finding below to verify verbatim quote</div>
+          <div class="raw-spotlight-head">Span-Lock Source Spotlight (PII Masked) &mdash; hover or click any finding below to verify verbatim quote</div>
           <div id="rawSpotlightBody"></div>
         </div>
         <div class="status-line" id="status"></div>
@@ -1412,7 +1421,7 @@ function render(data) {
   $('results').innerHTML = (data.items && data.items.length)
     ? '<div class="findings-columns">' + groups.map((g) => {
         const list = byStatus(g.key);
-        return `<div class="finding-col">
+        return `<div class="finding-col finding-col-${g.key}">
           <div class="finding-group-head ${g.cls}">${g.icon} ${g.label}<span class="g-count">${list.length}</span></div>
           <div class="finding-grid">
           ${list.length ? list.map((it) => `
@@ -1469,7 +1478,7 @@ function render(data) {
 function renderSpotlight(quote, status) {
   const box = $('rawSpotlight');
   const body = $('rawSpotlightBody');
-  const raw = $('input')?.value || '';
+  const raw = (lastAudit && lastAudit.masked_text) ? lastAudit.masked_text : ($('input')?.value || '');
   if (!box || !body || !raw.trim()) { if (box) box.style.display = 'none'; return; }
   box.style.display = 'block';
   if (!quote) { body.textContent = raw; return; }
@@ -1506,7 +1515,11 @@ window.addEventListener('scroll', () => {
   progressEl.style.width = pct + '%';
   backTop.classList.toggle('show', window.scrollY > 500);
 }, { passive: true });
-backTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+backTop.addEventListener('click', (e) => {
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.documentElement.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 /* ============ TOAST ============ */
 let toastTimer = null;
