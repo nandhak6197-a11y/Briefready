@@ -1048,6 +1048,28 @@
   .toast {
     top: 78px !important; right: 24px !important; bottom: auto !important; left: auto !important;
   }
+  /* ===== Scope Guard (Mid-Project Change Control) ===== */
+  .sg-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-top: 10px; }
+  @media (max-width: 900px) { .sg-grid { grid-template-columns: 1fr; } }
+  .sg-rates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .sg-field label { display: block; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .sg-field input {
+    width: 100%; background: rgba(0,0,0,0.7); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; font-size: 13px;
+  }
+  .sg-verdict-box {
+    border: 1px solid rgba(112,128,196,0.22); border-radius: 4px;
+    background: rgba(8,10,16,0.85); padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .sg-ledger {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    margin-top: 14px; padding: 10px 14px; border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.1); background: rgba(14,17,26,0.8);
+    font-size: 12.5px; color: var(--dim);
+  }
+  .sg-ledger strong { color: #e4e4e7; }
+  .sg-qb-item { font-size: 12px; color: var(--dim); padding: 6px 8px; border-left: 2px solid #c2a66b; background: rgba(255,255,255,0.02); border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -1256,6 +1278,39 @@
           <button class="btn btn-ghost" id="exportJson">Export findings (.json)</button>
         </div>
 
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Scope Guard &mdash; Mid-Project Change Control</h3>
+          <span class="lp-pill lp-check">Round 3 Core</span>
+        </div>
+        <p class="meta" style="margin:0 0 10px;">Paste any follow-up client message to check whether it is <strong>Covered</strong> by your locked brief, <strong>Not covered</strong> (drafts a Change Order), or <strong>Needs decision</strong>.</p>
+        <div class="sg-grid">
+          <div>
+            <textarea id="sgInput" style="min-height:110px;" placeholder="Paste a follow-up client message... e.g. 'Can you also add user login and Stripe payments? Also can we launch in 5 days?'"></textarea>
+            <div class="sg-rates">
+              <div class="sg-field">
+                <label for="sgRate">Your Rate / Hr (optional)</label>
+                <input id="sgRate" type="number" min="0" step="any" placeholder="e.g. 1200" />
+              </div>
+              <div class="sg-field">
+                <label for="sgHours">Est. Extra Hours (optional)</label>
+                <input id="sgHours" type="number" min="0" step="0.5" placeholder="e.g. 4" />
+              </div>
+            </div>
+            <div class="controls" style="margin-top:12px;">
+              <button class="btn btn-white" id="sgRun">Check Scope Guard &rsaquo;</button>
+              <button class="btn btn-ghost" id="sgSample">Load follow-up example</button>
+            </div>
+          </div>
+          <div class="sg-verdict-box" id="sgResult">
+            <p class="meta" style="margin:0;">Run an audit above, then check a follow-up message here.</p>
+          </div>
+        </div>
+        <div class="sg-ledger" id="sgLedger">
+          <span>Hours Ledger (local): <strong>Billed: <span id="sgBilled">0</span> hrs</strong> &bull; <strong>Absorbed: <span id="sgAbsorbed">0</span> hrs</strong></span>
+          <button type="button" class="lp-btn" id="sgResetLedger">Reset ledger</button>
+        </div>
       </div>
     </div>
   </section>
@@ -1649,6 +1704,97 @@ async function copyText(text, okMsg) {
   }
 }
 $('copyBrief')?.addEventListener('click', () => copyText($('draftBrief')?.value || '', 'Brief & checklist copied'));
+
+/* ============ SCOPE GUARD & HOURS LEDGER ============ */
+const LEDGER_KEY = 'briefready_hours_ledger_v1';
+function loadLedger() {
+  try { return JSON.parse(localStorage.getItem(LEDGER_KEY) || '{"billed":0,"absorbed":0}'); }
+  catch { return { billed: 0, absorbed: 0 }; }
+}
+function saveLedger(l) {
+  try { localStorage.setItem(LEDGER_KEY, JSON.stringify(l)); } catch {}
+  if ($('sgBilled')) $('sgBilled').textContent = String(l.billed || 0);
+  if ($('sgAbsorbed')) $('sgAbsorbed').textContent = String(l.absorbed || 0);
+}
+saveLedger(loadLedger());
+
+$('sgResetLedger')?.addEventListener('click', () => {
+  saveLedger({ billed: 0, absorbed: 0 });
+  toast('Hours ledger reset');
+});
+
+$('sgSample')?.addEventListener('click', () => {
+  if ($('sgInput')) $('sgInput').value = 'Can you also add user login and online payment checkout? Need it in 5 days.';
+  toast('Follow-up example loaded');
+});
+
+$('sgRun')?.addEventListener('click', async () => {
+  const followup_text = $('sgInput')?.value || '';
+  if (!followup_text.trim()) { toast('Paste a follow-up message first'); return; }
+  const locked_clauses = (lastAudit?.items || [])
+    .filter((it) => it.status === 'Confirmed' && it.span_locked !== false)
+    .map((it, i) => ({ id: i + 1, pillar: it.pillar, source_quote: it.source_quote, text: it.note || it.source_quote }));
+  const rate_per_hour = Number($('sgRate')?.value || 0);
+  const estimated_hours = Number($('sgHours')?.value || 0);
+
+  $('sgRun').disabled = true;
+  $('sgResult').innerHTML = '<div class="status-line working"><span class="spinner"></span>Checking against locked Scope Record…</div>';
+  try {
+    const res = await fetch('/api/scope-guard', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locked_clauses, followup_text, rate_per_hour, estimated_hours, use_llm: $('useLlm')?.checked }),
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+
+    const pillCls = d.verdict === 'Covered' ? 'lp-pass' : d.verdict === 'Not covered' ? 'b-blocker' : 'lp-check';
+    const citeHtml = d.cited_clause
+      ? `<div class="quote">Cited clause (${esc(d.cited_clause.pillar)}): “${esc(d.cited_clause.source_quote || d.cited_clause.text)}”</div>`
+      : '';
+    const conflictHtml = (d.contradictions && d.contradictions.length)
+      ? `<div class="sg-qb-item"><strong>Contradiction:</strong> ${d.contradictions.map((c) => `${esc(c.key)} (${esc((c.values || []).map((v) => v.value ?? v).join(' vs '))})`).join(', ')}</div>`
+      : '';
+    const qbHtml = (d.quote_buffer?.items || []).map((q) =>
+      `<div class="sg-qb-item"><strong>${esc(q.factor)}:</strong> ${esc(q.reason)}</div>`
+    ).join('');
+    const coHtml = d.change_order_reply
+      ? `<div>
+           <label style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:0.05em;">Change-Order Reply (editable)</label>
+           <textarea id="sgReplyBox" style="min-height:84px;margin-top:4px;">${esc(d.change_order_reply)}</textarea>
+           <div class="controls" style="margin-top:8px;">
+             <button type="button" class="btn btn-ghost" id="sgCopyReply">Copy reply</button>
+             <button type="button" class="btn btn-ghost" id="sgLogBilled">+ Log Billed (${estimated_hours || 1}h)</button>
+             <button type="button" class="btn btn-ghost" id="sgLogAbsorbed">+ Log Absorbed (${estimated_hours || 1}h)</button>
+           </div>
+         </div>`
+      : '';
+    const optHtml = (d.option_a && d.option_b)
+      ? `<div class="opts"><strong>A:</strong> ${esc(d.option_a)}<br><strong>B:</strong> ${esc(d.option_b)}</div>`
+      : '';
+
+    $('sgResult').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="badge ${pillCls}">${esc(d.verdict)}</span>
+        <span class="meta">Risk Buffer: ${d.quote_buffer?.risk_score ?? 0}/100 (${esc(d.quote_buffer?.risk_level || 'low')})</span>
+      </div>
+      <div style="font-size:13px;color:var(--text);">${esc(d.reason)}</div>
+      ${citeHtml}${optHtml}${conflictHtml}${qbHtml}${coHtml}
+    `;
+
+    $('sgCopyReply')?.addEventListener('click', () => copyText($('sgReplyBox')?.value || '', 'Change-order reply copied'));
+    $('sgLogBilled')?.addEventListener('click', () => {
+      const l = loadLedger(); l.billed = +(Number(l.billed || 0) + (estimated_hours || 1)).toFixed(1); saveLedger(l); toast('Logged as billed');
+    });
+    $('sgLogAbsorbed')?.addEventListener('click', () => {
+      const l = loadLedger(); l.absorbed = +(Number(l.absorbed || 0) + (estimated_hours || 1)).toFixed(1); saveLedger(l); toast('Logged as absorbed');
+    });
+  } catch (err) {
+    $('sgResult').innerHTML = `<span class="err">✗ ${esc(err.message)}</span>`;
+  } finally {
+    $('sgRun').disabled = false;
+  }
+});
 $('copyQuestions').addEventListener('click', () => {
   if (!lastAudit || !lastAudit.questions?.length) return;
   const lines = [

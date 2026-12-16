@@ -19,6 +19,7 @@ import { scanPatterns, AMBIGUITY_CLASSES } from '../lib/patterns.js';
 import { runBenchmark } from '../lib/benchmark.js';
 import { mergeThread, scanContradictions } from '../lib/threads.js';
 import { competitorTable } from '../lib/competitors.js';
+import { evaluateScopeGuard } from '../lib/scopeguard.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -287,6 +288,29 @@ async function handleAuditThread(req, res) {
   });
 }
 
+async function handleScopeGuard(req, res) {
+  let body;
+  try {
+    body = JSON.parse(await readBody(req));
+  } catch {
+    return json(res, 400, { error: 'invalid JSON body' });
+  }
+  const followup_text = String(body.followup_text ?? '');
+  if (!followup_text.trim()) return json(res, 400, { error: 'followup_text is required' });
+  if (followup_text.length > MAX_INPUT) {
+    return json(res, 413, { error: `followup_text exceeds ${MAX_INPUT} char limit` });
+  }
+  const result = await evaluateScopeGuard({
+    locked_clauses: Array.isArray(body.locked_clauses) ? body.locked_clauses : [],
+    followup_text,
+    rate_per_hour: Number(body.rate_per_hour || 0),
+    estimated_hours: Number(body.estimated_hours || 0),
+    use_llm: body.use_llm === true,
+    llm_configs: llmConfigs(),
+  });
+  return json(res, 200, result);
+}
+
 async function serveStatic(req, res, urlPath) {
   let filePath = urlPath === '/' ? '/index.html' : urlPath;
   filePath = normalize(join(PUBLIC, filePath));
@@ -315,6 +339,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/audit-thread') {
       return await handleAuditThread(req, res);
+    }
+    if (req.method === 'POST' && url.pathname === '/api/scope-guard') {
+      return await handleScopeGuard(req, res);
     }
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return json(res, 200, { ok: true, llm_configured: !!llmConfig(), pillars: PILLARS });
