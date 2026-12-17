@@ -1096,37 +1096,77 @@
   }
   .sr-opt-btn.selected { border-color: #6ee7b7; background: rgba(110,231,183,0.12); color: #fff; }
   /* ===== Auth Modal (Non-Blocking) ===== */
+  /* ===== Full-Screen Dark-Gradient Auth Screen (Adaption-style layout) ===== */
   .auth-backdrop {
-    position: fixed; inset: 0; z-index: 200;
-    background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
-    display: none; place-items: center; padding: 16px;
+    position: fixed; inset: 0; z-index: 250;
+    background: radial-gradient(ellipse 80% 70% at 50% 85%, rgba(62, 54, 98, 0.42), transparent 65%),
+                linear-gradient(160deg, #07090f 0%, #0f172a 48%, #181428 82%, #090b11 100%);
+    display: none; place-items: center; padding: 24px;
   }
   .auth-backdrop.open { display: grid; }
+  .auth-home {
+    position: fixed; top: 24px; left: 28px;
+    background: transparent; border: 0; color: #a1a1aa; font-size: 13.5px;
+    cursor: pointer; padding: 6px 8px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .auth-home:hover { color: #ffffff; }
   .auth-modal {
-    width: 100%; max-width: 420px; padding: 22px 24px;
-    border: 1px solid rgba(112, 128, 196, 0.3); border-radius: 4px;
-    background: linear-gradient(145deg, rgba(20, 24, 38, 0.96), rgba(9, 11, 17, 0.98));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 60px rgba(0,0,0,0.75);
+    width: 100%; max-width: 396px; padding: 38px 32px 32px;
+    border: 1px solid rgba(112, 128, 196, 0.28); border-radius: 4px;
+    background: linear-gradient(155deg, rgba(16, 20, 32, 0.94), rgba(9, 11, 17, 0.98));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 28px 70px rgba(0,0,0,0.8);
   }
-  .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-  .auth-tab {
-    flex: 1; padding: 7px 10px; border-radius: 4px; cursor: pointer;
-    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03);
-    color: var(--dim); font-size: 13px; font-weight: 600;
+  .auth-brand { display: flex; align-items: center; justify-content: center; gap: 9px; margin-bottom: 18px; }
+  .auth-brand .logo-mark {
+    width: 24px; height: 24px; margin: 0; display: grid; place-items: center;
+    border-radius: 4px; border: 1px solid rgba(255,255,255,0.22);
+    background: linear-gradient(145deg,#27272a,#141418);
+    font-size: 12px; font-weight: 700; color: #e4e4e7;
   }
-  .auth-tab.active { background: #d4d4d8; color: #18181b; border-color: #d4d4d8; }
-  .auth-field { margin-bottom: 10px; }
-  .auth-field label { display: block; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .auth-brand-name { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: #e4e4e7; }
+  .auth-heading {
+    margin: 0 0 22px; text-align: center;
+    font-size: 23px; font-weight: 400; letter-spacing: -0.02em; color: #f4f4f5;
+  }
+  .auth-field { position: relative; margin-bottom: 12px; }
   .auth-field input {
-    width: 100%; background: rgba(0,0,0,0.7); color: var(--text);
-    border: 1px solid var(--line); border-radius: 4px; padding: 9px 11px; font-size: 13.5px;
+    width: 100%; background: rgba(7, 9, 14, 0.88); color: #f4f4f5;
+    border: 1px solid rgba(255,255,255,0.14); border-radius: 4px;
+    padding: 11px 38px 11px 13px; font-size: 14px; outline: none;
+    transition: border-color 160ms ease;
   }
-  .auth-demo {
-    margin-top: 12px; padding: 10px 12px; border-radius: 4px;
-    border: 1px dashed rgba(112, 128, 196, 0.32); background: rgba(14, 17, 26, 0.85);
-    font-size: 12px; color: var(--dim);
+  .auth-field input::placeholder { color: #71717a; }
+  .auth-field input:focus { border-color: rgba(148, 163, 184, 0.6); }
+  .auth-eye {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: transparent; border: 0; color: #71717a; cursor: pointer; font-size: 14px; padding: 4px;
   }
-  .auth-demo code { color: #86efac; }
+  .auth-eye:hover { color: #e4e4e7; }
+  .auth-submit {
+    width: 100%; justify-content: center; margin-top: 6px; padding: 11px 16px;
+    background: #d4d4d8; color: #18181b; border: 1px solid #d4d4d8;
+    border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .auth-submit:hover { background: #e4e4e7; }
+  .auth-or {
+    display: flex; align-items: center; gap: 12px; margin: 18px 0;
+    font-size: 11px; letter-spacing: 0.08em; color: #71717a;
+  }
+  .auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+  .auth-demo-btn {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 14px; border-radius: 4px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.03);
+    color: #e4e4e7; font-size: 13.5px; font-weight: 500;
+  }
+  .auth-demo-btn:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.28); }
+  .auth-demo-note { text-align: center; margin-top: 8px; font-size: 11.5px; color: #71717a; }
+  .auth-demo-note code { color: #86efac; }
+  .auth-switch { text-align: center; margin-top: 18px; font-size: 13px; color: #a1a1aa; }
+  .auth-switch button {
+    background: transparent; border: 0; color: #f4f4f5; font-size: 13px;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0 2px;
+  }
   .nav-auth-btn {
     background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,0.18);
     border-radius: 4px; padding: 6px 12px; font-size: 12.5px; font-weight: 500;
@@ -1148,14 +1188,7 @@
   body.authed .nav-tab { display: inline-flex; }
   .nav-tab:hover { color: #e4e4e7; }
   .nav-tab.active { color: #fff; border-bottom-color: #d4d4d8; }
-  .auth-backdrop { background: rgba(0, 0, 0, 0.94); }
-  .auth-brand { text-align: center; margin-bottom: 16px; }
-  .auth-brand .logo-mark {
-    width: 40px; height: 40px; margin: 0 auto 8px; display: grid; place-items: center;
-    border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); background: linear-gradient(145deg,#27272a,#141418);
-    font-weight: 700; color: #e4e4e7;
-  }
-  .auth-brand p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); }
+
   .ow-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
   .ow-table th, .ow-table td { border: 1px solid rgba(255,255,255,0.1); padding: 7px 9px; text-align: left; }
   .ow-table th { color: var(--dim); font-weight: 600; background: rgba(255,255,255,0.03); }
@@ -1201,42 +1234,36 @@
 <div class="bg-glow g3" aria-hidden="true"></div>
 <div class="bg-grid" aria-hidden="true"></div>
 
-<div class="auth-backdrop" id="authBackdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="auth-backdrop" id="authBackdrop" role="dialog" aria-modal="true" aria-labelledby="authHeading">
+  <button type="button" class="auth-home" id="authClose">&lsaquo; Home</button>
   <div class="auth-modal">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h3 id="authTitle" style="margin:0;font-size:16px;font-weight:500;color:#e4e4e7;">BriefReady Account</h3>
-      <button type="button" class="lp-btn" id="authClose" aria-label="Close">✕</button>
-    </div>
     <div class="auth-brand">
       <div class="logo-mark">B</div>
-      <div style="font-size:15px;color:#e4e4e7;font-weight:600;letter-spacing:0.12em;">BRIEFREADY</div>
-      <p>Sign in to open the Round 2 Brief Audit and Round 3 Scope Suite.</p>
+      <span class="auth-brand-name">BriefReady</span>
     </div>
-    <div class="auth-tabs">
-      <button type="button" class="auth-tab active" id="tabLogin">Log in</button>
-      <button type="button" class="auth-tab" id="tabSignup">Sign up</button>
-    </div>
+    <h2 class="auth-heading" id="authHeading">Lock your brief</h2>
     <form id="authForm">
       <div class="auth-field" id="authNameWrap" style="display:none;">
-        <label for="authName">Full Name</label>
-        <input id="authName" type="text" placeholder="e.g. Nandha K" />
+        <input id="authName" type="text" placeholder="Full name" autocomplete="name" />
       </div>
       <div class="auth-field">
-        <label for="authEmail">Email</label>
-        <input id="authEmail" type="email" required placeholder="demo@briefready.app" />
+        <input id="authEmail" type="email" required placeholder="Email" autocomplete="email" />
       </div>
       <div class="auth-field">
-        <label for="authPass">Password</label>
-        <input id="authPass" type="password" required placeholder="••••••••" />
+        <input id="authPass" type="password" required placeholder="Password" autocomplete="current-password" />
+        <button type="button" class="auth-eye" id="authEye" aria-label="Show password">&#128065;</button>
       </div>
-      <div id="authErr" class="err" style="min-height:18px;margin-bottom:6px;"></div>
-      <button type="submit" class="btn btn-white" id="authSubmit" style="width:100%;justify-content:center;">Log in &rsaquo;</button>
+      <div id="authErr" class="err" style="min-height:16px;margin-bottom:4px;"></div>
+      <button type="submit" class="auth-submit" id="authSubmit">Continue</button>
     </form>
-    <div class="auth-demo">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span><strong>Demo Account:</strong> <code>demo@briefready.app</code> / <code>BriefReady@2026</code></span>
-        <button type="button" class="lp-btn" id="authFillDemo">Use Demo Account</button>
-      </div>
+    <div class="auth-or">OR</div>
+    <button type="button" class="auth-demo-btn" id="authFillDemo">
+      <span style="color:#86efac;">&#9679;</span> Continue with Demo Account
+    </button>
+    <div class="auth-demo-note">Demo: <code>demo@briefready.app</code> / <code>BriefReady@2026</code></div>
+    <div class="auth-switch" id="authSwitchWrap">
+      <span id="authSwitchText">Don&rsquo;t have an account?</span>
+      <button type="button" id="authSwitchBtn">Sign up</button>
     </div>
   </div>
 </div>
@@ -2342,10 +2369,10 @@ $('run').addEventListener('click', async () => {
   const AUTH_USER_KEY = 'briefready_auth_user_v1';
   const backdrop = $('authBackdrop');
   const navBtn = $('navAuthBtn');
-  const tabLogin = $('tabLogin');
-  const tabSignup = $('tabSignup');
   const nameWrap = $('authNameWrap');
-  const submitBtn = $('authSubmit');
+  const headingEl = $('authHeading');
+  const switchText = $('authSwitchText');
+  const switchBtn = $('authSwitchBtn');
   const errEl = $('authErr');
   let mode = 'login';
 
@@ -2398,10 +2425,10 @@ $('run').addEventListener('click', async () => {
 
   function setMode(m) {
     mode = m;
-    tabLogin?.classList.toggle('active', m === 'login');
-    tabSignup?.classList.toggle('active', m === 'signup');
     if (nameWrap) nameWrap.style.display = m === 'signup' ? 'block' : 'none';
-    if (submitBtn) submitBtn.textContent = m === 'signup' ? 'Create account ›' : 'Log in ›';
+    if (headingEl) headingEl.textContent = m === 'signup' ? 'Create your account' : 'Lock your brief';
+    if (switchText) switchText.textContent = m === 'signup' ? 'Already have an account?' : "Don't have an account?";
+    if (switchBtn) switchBtn.textContent = m === 'signup' ? 'Sign in' : 'Sign up';
     if (errEl) errEl.textContent = '';
   }
 
@@ -2418,8 +2445,11 @@ $('run').addEventListener('click', async () => {
   });
   $('authClose')?.addEventListener('click', () => backdrop?.classList.remove('open'));
   backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
-  tabLogin?.addEventListener('click', () => setMode('login'));
-  tabSignup?.addEventListener('click', () => setMode('signup'));
+  switchBtn?.addEventListener('click', () => setMode(mode === 'login' ? 'signup' : 'login'));
+  $('authEye')?.addEventListener('click', () => {
+    const p = $('authPass');
+    if (p) p.type = p.type === 'password' ? 'text' : 'password';
+  });
 
   async function submitAuth(email, password, name) {
     if (errEl) errEl.textContent = '';
