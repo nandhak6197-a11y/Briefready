@@ -1546,6 +1546,7 @@ function render(data) {
             <div class="item" ${it.source_quote ? `data-quote="${esc(it.source_quote)}" data-status="${statusOf(it)}"` : ''}>
               <div class="item-pillar">${esc(it.pillar)}</div>
               ${it.source_quote ? `<div class="quote">“${esc(it.source_quote)}”</div>` : '<div class="meta">Not mentioned — to be confirmed</div>'}
+              ${it.gloss ? `<div class="meta" style="font-size:11px;margin-bottom:4px;">Unverified translation: ${esc(it.gloss)}</div>` : ''}
               ${it.option_a && it.option_b ? `<div class="opts"><b>A</b> ${esc(it.option_a.replace(/^Option A:\s*/i, ''))}<br><b>B</b> ${esc(it.option_b.replace(/^Option B:\s*/i, ''))}</div>` : ''}
               ${it.span_locked === false && statusOf(it) !== 'missing' ? '<div class="meta">Quote not found in brief — needs review</div>' : ''}
             </div>`).join('') : '<p class="meta" style="margin:8px 0 0;">Nothing here.</p>'}

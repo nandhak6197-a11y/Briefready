@@ -16,7 +16,7 @@ import { deterministicAudit, PILLARS } from '../lib/audit.js';
 import { maskPII } from '../lib/pii.js';
 import { llmAudit } from '../lib/llm.js';
 import { scanPatterns, AMBIGUITY_CLASSES } from '../lib/patterns.js';
-import { runBenchmark } from '../lib/benchmark.js';
+import { runBenchmark, runCodeMixBenchmark } from '../lib/benchmark.js';
 import { mergeThread, scanContradictions } from '../lib/threads.js';
 import { competitorTable } from '../lib/competitors.js';
 import { evaluateScopeGuard } from '../lib/scopeguard.js';
@@ -333,7 +333,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'POST' && url.pathname === '/api/audit') return await handleAudit(req, res);
     if (req.method === 'GET' && url.pathname === '/api/benchmark') {
-      return json(res, 200, runBenchmark());
+      return json(res, 200, { ...runBenchmark(), codemix: runCodeMixBenchmark() });
     }
     if (req.method === 'GET' && url.pathname === '/api/competitors') {
       return json(res, 200, { competitors: competitorTable() });
