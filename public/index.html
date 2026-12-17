@@ -1101,14 +1101,14 @@
     position: fixed; inset: 0; z-index: 250;
     background: linear-gradient(180deg,
       #090d14 0%,
-      #111e2e 24%,
-      #1e3a52 46%,
-      #3b334d 66%,
-      #593f56 82%,
-      #2a1e2e 100%
+      #0c121c 36%,
+      #14273b 56%,
+      #234663 74%,
+      #4a3a57 88%,
+      #6f4e68 100%
     );
-    background-size: 100% 180%;
-    background-position: 0% 100%;
+    background-size: 100% 200%;
+    background-position: 0% 0%;
     display: none; place-items: center; padding: 28px;
   }
   .auth-backdrop.open {
@@ -1116,8 +1116,8 @@
     animation: authHorizonRise 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
   @keyframes authHorizonRise {
-    0%   { background-position: 0% 100%; }
-    100% { background-position: 0% 0%; }
+    0%   { background-position: 0% 0%; }
+    100% { background-position: 0% 100%; }
   }
   .auth-home {
     position: fixed; top: 24px; left: 28px;
