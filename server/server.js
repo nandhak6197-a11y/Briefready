@@ -21,6 +21,7 @@ import { mergeThread, scanContradictions } from '../lib/threads.js';
 import { competitorTable } from '../lib/competitors.js';
 import { evaluateScopeGuard } from '../lib/scopeguard.js';
 import { TERMS_DATA } from '../lib/scoperecord.js';
+import { signupUser, loginUser, verifyToken } from '../lib/auth.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -312,6 +313,28 @@ async function handleScopeGuard(req, res) {
   return json(res, 200, result);
 }
 
+async function handleAuthSignup(req, res) {
+  let body;
+  try { body = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'invalid JSON body' }); }
+  const out = signupUser(body || {});
+  return json(res, out.status, out.ok ? { token: out.token, user: out.user } : { error: out.error });
+}
+
+async function handleAuthLogin(req, res) {
+  let body;
+  try { body = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'invalid JSON body' }); }
+  const out = loginUser(body || {});
+  return json(res, out.status, out.ok ? { token: out.token, user: out.user } : { error: out.error });
+}
+
+function handleAuthMe(req, res) {
+  const hdr = String(req.headers.authorization || '');
+  const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : '';
+  const claims = verifyToken(token);
+  if (!claims) return json(res, 401, { error: 'Unauthorized' });
+  return json(res, 200, { user: { id: claims.sub, name: claims.name, email: claims.email, role: claims.role } });
+}
+
 async function serveStatic(req, res, urlPath) {
   let filePath = urlPath === '/' ? '/index.html' : urlPath;
   filePath = normalize(join(PUBLIC, filePath));
@@ -344,6 +367,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/scope-guard') {
       return await handleScopeGuard(req, res);
     }
+    if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleAuthSignup(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleAuthLogin(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/auth/me') return handleAuthMe(req, res);
     if (req.method === 'GET' && url.pathname === '/api/terms') {
       return json(res, 200, TERMS_DATA);
     }

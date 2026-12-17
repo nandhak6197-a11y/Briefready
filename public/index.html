@@ -1095,6 +1095,44 @@
     color: var(--text); font-size: 12.5px; cursor: pointer;
   }
   .sr-opt-btn.selected { border-color: #6ee7b7; background: rgba(110,231,183,0.12); color: #fff; }
+  /* ===== Auth Modal (Non-Blocking) ===== */
+  .auth-backdrop {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(6px);
+    display: none; place-items: center; padding: 16px;
+  }
+  .auth-backdrop.open { display: grid; }
+  .auth-modal {
+    width: 100%; max-width: 420px; padding: 22px 24px;
+    border: 1px solid rgba(112, 128, 196, 0.3); border-radius: 4px;
+    background: linear-gradient(145deg, rgba(20, 24, 38, 0.96), rgba(9, 11, 17, 0.98));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 24px 60px rgba(0,0,0,0.75);
+  }
+  .auth-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .auth-tab {
+    flex: 1; padding: 7px 10px; border-radius: 4px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03);
+    color: var(--dim); font-size: 13px; font-weight: 600;
+  }
+  .auth-tab.active { background: #d4d4d8; color: #18181b; border-color: #d4d4d8; }
+  .auth-field { margin-bottom: 10px; }
+  .auth-field label { display: block; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .auth-field input {
+    width: 100%; background: rgba(0,0,0,0.7); color: var(--text);
+    border: 1px solid var(--line); border-radius: 4px; padding: 9px 11px; font-size: 13.5px;
+  }
+  .auth-demo {
+    margin-top: 12px; padding: 10px 12px; border-radius: 4px;
+    border: 1px dashed rgba(112, 128, 196, 0.32); background: rgba(14, 17, 26, 0.85);
+    font-size: 12px; color: var(--dim);
+  }
+  .auth-demo code { color: #86efac; }
+  .nav-auth-btn {
+    background: transparent; color: var(--text); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 4px; padding: 6px 12px; font-size: 12.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .nav-auth-btn:hover { border-color: rgba(255,255,255,0.38); background: rgba(255,255,255,0.05); }
 </style>
 </head>
 <body>
@@ -1121,6 +1159,7 @@
     <a href="#pipeline" data-nav="pipeline">Pipeline</a>
     <a href="#workspace" data-nav="workspace">Audit</a>
     <a href="#about" data-nav="about">About</a>
+    <button type="button" class="nav-auth-btn" id="navAuthBtn">Sign in</button>
     <a href="#workspace" class="nav-cta">Launch audit &rsaquo;</a>
   </nav>
 </header>
@@ -1133,6 +1172,41 @@
 <div class="bg-glow g2" aria-hidden="true"></div>
 <div class="bg-glow g3" aria-hidden="true"></div>
 <div class="bg-grid" aria-hidden="true"></div>
+
+<div class="auth-backdrop" id="authBackdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 id="authTitle" style="margin:0;font-size:16px;font-weight:500;color:#e4e4e7;">BriefReady Account</h3>
+      <button type="button" class="lp-btn" id="authClose" aria-label="Close">✕</button>
+    </div>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin">Log in</button>
+      <button type="button" class="auth-tab" id="tabSignup">Sign up</button>
+    </div>
+    <form id="authForm">
+      <div class="auth-field" id="authNameWrap" style="display:none;">
+        <label for="authName">Full Name</label>
+        <input id="authName" type="text" placeholder="e.g. Nandha K" />
+      </div>
+      <div class="auth-field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" type="email" required placeholder="demo@briefready.app" />
+      </div>
+      <div class="auth-field">
+        <label for="authPass">Password</label>
+        <input id="authPass" type="password" required placeholder="••••••••" />
+      </div>
+      <div id="authErr" class="err" style="min-height:18px;margin-bottom:6px;"></div>
+      <button type="submit" class="btn btn-white" id="authSubmit" style="width:100%;justify-content:center;">Log in &rsaquo;</button>
+    </form>
+    <div class="auth-demo">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span><strong>Demo Account:</strong> <code>demo@briefready.app</code> / <code>BriefReady@2026</code></span>
+        <button type="button" class="lp-btn" id="authFillDemo">Use Demo Account</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div id="srClientView" class="sr-client-view" style="display:none;"></div>
 <div class="app">
@@ -2193,6 +2267,96 @@ $('run').addEventListener('click', async () => {
     isPhoto = !isPhoto;
     photo.style.display = isPhoto ? 'block' : 'none';
     svg.style.display = isPhoto ? 'none' : 'block';
+  });
+})();
+/* ============ AUTH MODAL (LOGIN / SIGNUP / DEMO) ============ */
+(function () {
+  const AUTH_TOKEN_KEY = 'briefready_auth_token_v1';
+  const AUTH_USER_KEY = 'briefready_auth_user_v1';
+  const backdrop = $('authBackdrop');
+  const navBtn = $('navAuthBtn');
+  const tabLogin = $('tabLogin');
+  const tabSignup = $('tabSignup');
+  const nameWrap = $('authNameWrap');
+  const submitBtn = $('authSubmit');
+  const errEl = $('authErr');
+  let mode = 'login';
+
+  function getStoredUser() {
+    try { return JSON.parse(localStorage.getItem(AUTH_USER_KEY) || 'null'); } catch { return null; }
+  }
+  function setSession(token, user) {
+    try {
+      if (token && user) {
+        localStorage.setItem(AUTH_TOKEN_KEY, token);
+        localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem(AUTH_USER_KEY);
+      }
+    } catch {}
+    renderAuthNav();
+  }
+  function renderAuthNav() {
+    const u = getStoredUser();
+    if (!navBtn) return;
+    navBtn.textContent = u ? `${u.name.split(' ')[0]} · Sign out` : 'Sign in';
+  }
+  renderAuthNav();
+
+  function setMode(m) {
+    mode = m;
+    tabLogin?.classList.toggle('active', m === 'login');
+    tabSignup?.classList.toggle('active', m === 'signup');
+    if (nameWrap) nameWrap.style.display = m === 'signup' ? 'block' : 'none';
+    if (submitBtn) submitBtn.textContent = m === 'signup' ? 'Create account ›' : 'Log in ›';
+    if (errEl) errEl.textContent = '';
+  }
+
+  navBtn?.addEventListener('click', () => {
+    const u = getStoredUser();
+    if (u) {
+      setSession(null, null);
+      toast('Signed out');
+      return;
+    }
+    setMode('login');
+    backdrop?.classList.add('open');
+  });
+  $('authClose')?.addEventListener('click', () => backdrop?.classList.remove('open'));
+  backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+  tabLogin?.addEventListener('click', () => setMode('login'));
+  tabSignup?.addEventListener('click', () => setMode('signup'));
+
+  async function submitAuth(email, password, name) {
+    if (errEl) errEl.textContent = '';
+    const endpoint = mode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, name }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (errEl) errEl.textContent = data.error || 'Authentication failed';
+      return false;
+    }
+    setSession(data.token, data.user);
+    backdrop?.classList.remove('open');
+    toast(`Signed in as ${data.user.name}`);
+    return true;
+  }
+
+  $('authForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await submitAuth($('authEmail')?.value || '', $('authPass')?.value || '', $('authName')?.value || '');
+  });
+
+  $('authFillDemo')?.addEventListener('click', async () => {
+    setMode('login');
+    if ($('authEmail')) $('authEmail').value = 'demo@briefready.app';
+    if ($('authPass')) $('authPass').value = 'BriefReady@2026';
+    await submitAuth('demo@briefready.app', 'BriefReady@2026', '');
   });
 })();
 </script>
