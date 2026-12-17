@@ -2422,14 +2422,13 @@ $('run').addEventListener('click', async () => {
     setTab(b.dataset.tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
-  // Logged-out users clicking any workspace CTA get the login screen instead.
+  // Logged-out users clicking any workspace CTA go to the dedicated /login page.
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href="#workspace"]');
     if (!a || getStoredUser()) return;
     e.preventDefault();
     e.stopPropagation();
-    setMode('login');
-    backdrop?.classList.add('open');
+    location.href = '/login';
   }, true);
   $('owSample')?.addEventListener('click', () => {
     $('input').value = 'Bhai mujhe bakery ke liye ek simple sa website chahiye jaldi. Menu aur contact form bhi hona chahiye. Regards, Rahul';
@@ -2456,8 +2455,7 @@ $('run').addEventListener('click', async () => {
       toast('Signed out');
       return;
     }
-    setMode('login');
-    backdrop?.classList.add('open');
+    location.href = '/login';
   });
   $('authClose')?.addEventListener('click', () => backdrop?.classList.remove('open'));
   backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.remove('open'); });

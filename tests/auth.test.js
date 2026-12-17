@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEMO_EMAIL, DEMO_PASS, signupUser, loginUser, verifyToken } from '../lib/auth.js';
+import { DEMO_EMAIL, DEMO_PASS, signupUser, loginUser, googleLoginUser, verifyToken } from '../lib/auth.js';
 
 test('Demo account logs in and issues a verifiable HMAC token', () => {
   const res = loginUser({ email: DEMO_EMAIL, password: DEMO_PASS });
@@ -32,4 +32,11 @@ test('Tampered token fails verification', () => {
   const res = loginUser({ email: DEMO_EMAIL, password: DEMO_PASS });
   const tampered = res.token.slice(0, -1) + (res.token.slice(-1) === 'a' ? 'b' : 'a');
   assert.equal(verifyToken(tampered), null);
+});
+
+test('Google sign-in issues valid token for existing or new user', () => {
+  const res = googleLoginUser({ email: 'judge.google@gmail.com' });
+  assert.equal(res.ok, true);
+  assert.equal(res.user.email, 'judge.google@gmail.com');
+  assert.ok(verifyToken(res.token));
 });

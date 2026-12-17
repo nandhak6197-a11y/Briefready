@@ -21,7 +21,7 @@ import { mergeThread, scanContradictions } from '../lib/threads.js';
 import { competitorTable } from '../lib/competitors.js';
 import { evaluateScopeGuard } from '../lib/scopeguard.js';
 import { TERMS_DATA } from '../lib/scoperecord.js';
-import { signupUser, loginUser, verifyToken } from '../lib/auth.js';
+import { signupUser, loginUser, googleLoginUser, verifyToken } from '../lib/auth.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -327,6 +327,13 @@ async function handleAuthLogin(req, res) {
   return json(res, out.status, out.ok ? { token: out.token, user: out.user } : { error: out.error });
 }
 
+async function handleAuthGoogle(req, res) {
+  let body = {};
+  try { body = JSON.parse((await readBody(req)) || '{}'); } catch { return json(res, 400, { error: 'invalid JSON body' }); }
+  const out = googleLoginUser(body || {});
+  return json(res, out.status, { token: out.token, user: out.user });
+}
+
 function handleAuthMe(req, res) {
   const hdr = String(req.headers.authorization || '');
   const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : '';
@@ -369,7 +376,10 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleAuthSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleAuthLogin(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/auth/google') return await handleAuthGoogle(req, res);
     if (req.method === 'GET' && url.pathname === '/api/auth/me') return handleAuthMe(req, res);
+    if (req.method === 'GET' && url.pathname === '/login') return await serveStatic(req, res, '/login.html');
+    if (req.method === 'GET' && url.pathname === '/signup') return await serveStatic(req, res, '/signup.html');
     if (req.method === 'GET' && url.pathname === '/api/terms') {
       return json(res, 200, TERMS_DATA);
     }
