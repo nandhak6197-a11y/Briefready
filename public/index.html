@@ -740,24 +740,44 @@
   .nav a { white-space: nowrap; flex-shrink: 0; }
   .h2-card .ok { color:#86a98f !important; } .h2-card .wa { color:#c2a66b !important; }
   .h2-card .ok { color:#4ade80; } .h2-card .wa { color:#fbbf24; } .h2-card .mi { color:#a1a1aa; }
-  /* ===== Live Workspace Preview (#how) ===== */
-  #how, #pipeline, #workspace, #about {
+  /* ===== Live Workspace Preview (#how) — Atmospheric Horizon Band ===== */
+  #workspace {
     max-width: 1560px !important;
     width: 94vw !important;
     margin-left: auto !important;
     margin-right: auto !important;
   }
+  #how, #pipeline, #about {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+  }
+  #how {
+    padding: clamp(64px, 8vh, 96px) clamp(16px, 4vw, 48px) 72px !important;
+    background: linear-gradient(180deg,
+      rgba(18, 48, 86, 0.36) 0%,
+      rgba(14, 34, 62, 0.24) 48%,
+      rgba(0, 0, 0, 0) 100%
+    );
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .band-heading {
+    text-align: center;
+    font-family: "Inter", system-ui, sans-serif;
+    font-weight: 400;
+    font-size: clamp(28px, 3.6vw, 44px);
+    line-height: 1.12; letter-spacing: -0.025em;
+    color: #f4f4f5;
+    margin: 0 auto 38px;
+    max-width: 680px;
+  }
   #workspace { padding-top: 20px !important; padding-bottom: 40px !important; }
   #workspace .section-head { text-align: left; margin-bottom: 18px; }
   #workspace .section-head p { margin: 8px 0 0; max-width: 680px; }
   .live-preview-shell {
-    max-width: 1560px; width: 100%; margin: 0 auto;
-    border: 1px solid rgba(112, 128, 196, 0.25); border-radius: 14px;
-    background: linear-gradient(135deg, #1b2033 0%, #141826 50%, #1e243a 100%);
-    background-size: 200% 200%;
-    animation: shellShift 12s ease-in-out infinite alternate;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(140, 155, 220, 0.14);
-    padding: 30px 34px;
+    max-width: 1320px; width: 100%; margin: 0 auto;
+    border: 0; border-radius: 0;
+    background: transparent; box-shadow: none; padding: 0;
   }
   @keyframes shellShift {
     0%   { background-position: 0% 50%; }
@@ -817,30 +837,55 @@
   @media (max-width: 560px) {
     .lp-cards { grid-template-columns: 1fr; }
   }
-  /* ===== Paste, Verify, Confirm (#pipeline) ===== */
-  .dva-wrap { max-width: 1560px; width: 100%; margin: 0 auto; }
-  .dva-title { font-size: clamp(26px, 3vw, 34px); font-weight: 400; letter-spacing: -0.025em; color: #e4e4e7; margin: 0 0 28px; text-align: left; }
-  .dva-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-  .dva-col { display: flex; flex-direction: column; }
+  /* ===== Paste, Verify, Confirm (#pipeline) — Graph Grid Bento Band ===== */
+  #pipeline {
+    padding: clamp(72px, 9vh, 108px) clamp(16px, 4vw, 48px) !important;
+    background-color: #03050a;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.065) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.065) 1px, transparent 1px);
+    background-size: 28px 28px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .dva-wrap {
+    max-width: 1320px; width: 100%; margin: 0 auto;
+    display: grid; grid-template-columns: minmax(220px, 310px) 1fr; gap: 40px; align-items: start;
+  }
+  .dva-title {
+    font-size: clamp(28px, 3.4vw, 42px); font-weight: 400; line-height: 1.12;
+    letter-spacing: -0.025em; color: #f4f4f5; margin: 4px 0 0; text-align: left;
+    position: sticky; top: 96px;
+  }
+  .dva-right { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .dva-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .dva-col {
+    display: flex; flex-direction: column;
+    border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 14px;
+    background: rgba(11, 14, 21, 0.94); padding: 26px 28px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+  }
+  .dva-col:first-child { grid-column: 1 / -1; }
   .dva-num {
-    width: 24px; height: 24px; border-radius: 4px; display: grid; place-items: center;
+    width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center;
     background: #d9c38c; color: #18181b; font-size: 12px; font-weight: 700; margin-bottom: 14px;
   }
-  .dva-col h3 { font-size: 16px; font-weight: 500; color: #e4e4e7; margin: 0 0 8px; }
-  .dva-col p { font-size: 13.5px; line-height: 1.55; color: #8a8a8f; margin: 0 0 18px; flex: 1; }
+  .dva-col h3 { font-size: 17px; font-weight: 500; color: #f4f4f5; margin: 0 0 8px; }
+  .dva-col p { font-size: 13.5px; line-height: 1.55; color: #94a3b8; margin: 0 0 18px; flex: 1; }
   .dva-bar {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    border: 1px solid rgba(255,255,255,0.09); border-radius: 6px;
-    background: rgba(14,16,22,0.85); padding: 10px 14px; font-size: 12px; color: #d4d4d8;
+    border: 1px solid rgba(255,255,255,0.09); border-radius: 8px;
+    background: rgba(17,21,31,0.88); padding: 10px 14px; font-size: 12px; color: #d4d4d8;
   }
   .dva-tag {
     font-size: 11px; color: #c2a66b; background: rgba(194,166,107,0.12);
     border: 1px solid rgba(194,166,107,0.22); border-radius: 4px; padding: 2px 8px; white-space: nowrap;
   }
   .dva-live {
-    margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
-    border: 1px solid rgba(255,255,255,0.09); border-radius: 6px;
-    background: rgba(10,12,18,0.9); padding: 11px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    border: 1px solid rgba(255,255,255,0.10); border-radius: 14px;
+    background: rgba(11,14,21,0.95); padding: 14px 20px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
   }
   .dva-live-badge {
     font-size: 11px; font-weight: 600; letter-spacing: 0.05em; color: #c2a66b;
@@ -854,45 +899,79 @@
     font-size: 11.5px; color: #6ee7b7; background: rgba(74,222,128,0.1);
     border: 1px solid rgba(74,222,128,0.22); border-radius: 4px; padding: 4px 10px; white-space: nowrap;
   }
-  @media (max-width: 900px) { .dva-cols { grid-template-columns: 1fr; } }
-  /* ===== Bottom CTA Banner & Split Footer ===== */
+  @media (max-width: 960px) {
+    .dva-wrap { grid-template-columns: 1fr; gap: 22px; }
+    .dva-title { position: static; }
+    .dva-cols { grid-template-columns: 1fr; }
+  }
+  /* ===== Closing Horizon Statement (#about) & Dark Centered Footer ===== */
+  #about {
+    padding: clamp(72px, 9vh, 108px) 0 0 !important;
+    text-align: center;
+  }
   .cta-banner {
-    position: relative; overflow: hidden;
-    display: flex; justify-content: space-between; align-items: center; gap: 28px; flex-wrap: wrap;
-    border: 1px solid rgba(112, 128, 196, 0.22); border-radius: 10px;
-    background: linear-gradient(110deg, #0b0d14 0%, #0f121d 55%, #161b2c 100%);
-    padding: 44px 48px;
+    max-width: 780px; width: 90vw; margin: 0 auto;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 0 16px;
   }
-  .cta-glow {
-    position: absolute; right: -40px; top: -60px; width: 420px; height: 280px; pointer-events: none;
-    background: radial-gradient(ellipse at center, rgba(165, 178, 220, 0.22) 0%, rgba(110, 125, 180, 0.08) 45%, transparent 72%);
-    filter: blur(22px);
-    animation: ctaPulse 9s ease-in-out infinite alternate;
+  .cta-glow { display: none; }
+  .cta-left h2 {
+    margin: 0 0 12px;
+    font-size: clamp(32px, 4.4vw, 52px); font-weight: 400; line-height: 1.1; letter-spacing: -0.03em; color: #f4f4f5;
   }
-  @keyframes ctaPulse {
-    0%   { transform: translate(0, 0) scale(1); opacity: 0.75; }
-    100% { transform: translate(-45px, 18px) scale(1.12); opacity: 1; }
+  .cta-left h2 em { font-style: italic; font-weight: 700; color: #ffffff; }
+  .cta-left p { margin: 0 auto; max-width: 520px; font-size: 15px; color: #94a3b8; }
+  .cta-right { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .about-horizon {
+    width: 100%; height: 150px; margin-top: 64px;
+    background: linear-gradient(180deg,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(186, 230, 253, 0.16) 28%,
+      rgba(125, 211, 252, 0.25) 46%,
+      rgba(189, 88, 41, 0.44) 68%,
+      rgba(94, 24, 36, 0.56) 84%,
+      #0c0912 100%
+    );
   }
-  .cta-left { position: relative; z-index: 1; max-width: 640px; }
-  .cta-left h2 { margin: 0 0 8px; font-size: clamp(22px, 2.4vw, 28px); font-weight: 400; letter-spacing: -0.02em; color: #e4e4e7; }
-  .cta-left p { margin: 0; font-size: 14px; color: #8a8a8f; }
-  .cta-right { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; }
   .footer-split {
-    max-width: 1560px; width: 94vw; margin: 12px auto 0;
-    padding: 20px 0 36px; border-top: 1px solid rgba(255,255,255,0.08);
-    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    max-width: none; width: 100%; margin: 0;
+    padding: 36px 24px 54px;
+    background: #0c0912; border-top: 0;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px;
     font-size: 12px; color: #71717a;
   }
-  /* ===== Sharp, crisp box corners & inner shadow across the app ===== */
-  .panel, .live-preview-shell, .cta-banner, .finding-col, .finding-grid .item,
-  .lp-card, .lp-summary, .dva-bar, .dva-live, textarea, .btn, .btn-white, .nav-cta,
-  .lp-pill, .dva-tag, .dva-live-badge, .dva-live-status, .dva-num, .lp-btn {
+  .footer-pills {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  }
+  .footer-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 18px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.03);
+    color: #e4e4e7; font-size: 13px; font-weight: 400; text-decoration: none;
+    transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .footer-pill:hover { border-color: rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.08); }
+  .footer-quote { font-size: 14.5px; line-height: 1.5; color: #a1a1aa; margin: 4px 0 0; }
+  .footer-brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: #f4f4f5;
+  }
+  .footer-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; color: #71717a; font-size: 12px; }
+  /* ===== Rounded cards on intro layers vs crisp boxes in workspace ===== */
+  #how .lp-card, #how .lp-summary, #pipeline .dva-col, #pipeline .dva-live {
+    border-radius: 14px !important;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.46);
+  }
+  #how .lp-card { background: rgba(12, 15, 23, 0.94); border-color: rgba(255, 255, 255, 0.10); }
+  #how .lp-summary { background: rgba(12, 15, 23, 0.95); border-color: rgba(255, 255, 255, 0.10); }
+  #workspace .panel, #workspace .finding-col, #workspace .finding-grid .item, #workspace textarea, #workspace .btn {
     border-radius: 4px !important;
   }
-  .panel, .live-preview-shell, .cta-banner, .finding-col, .finding-grid .item,
-  .lp-card, .lp-summary, .dva-bar, .dva-live {
+  #workspace .panel, #workspace .finding-col, #workspace .finding-grid .item {
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 20px rgba(0,0,0,0.6), 0 12px 32px rgba(0,0,0,0.45);
   }
+  .btn-pill-solid, .btn-pill-outline { border-radius: 999px !important; }
   /* ===== Unique Hero Brief-Scan Animation ===== */
   .hero2 .h2-right { height: auto; display: flex; flex-direction: column; gap: 12px; padding-top: 8px; }
   .hr-raw {
@@ -1315,8 +1394,8 @@
 
   <!-- ============ GUIDANCE STEPS (LIVE WORKSPACE PREVIEW) ============ -->
   <section class="section" id="how">
+    <h2 class="band-heading">Workspace &rsaquo; Live Brief Review</h2>
     <div class="live-preview-shell">
-      <div class="lp-crumb">Workspace &rsaquo; <strong>Live Brief Review</strong></div>
       <div class="lp-grid">
         <div class="lp-cards">
           <div class="lp-card">
@@ -1366,40 +1445,41 @@
   <section class="section" id="pipeline">
     <div class="dva-wrap">
       <h2 class="dva-title">Paste, verify, confirm.</h2>
-      <div class="dva-cols">
-        <div class="dva-col">
-          <span class="dva-num">1</span>
-          <h3>Paste &amp; protect the brief</h3>
-          <p>Drop any raw WhatsApp, email, or chat request. Client emails and phone numbers are masked locally before leaving your browser.</p>
-          <div class="dva-bar">
-            <span>PII Masking &amp; 5-Pillar Scope Ready</span>
-            <span class="dva-tag">Local Guard</span>
+      <div class="dva-right">
+        <div class="dva-cols">
+          <div class="dva-col">
+            <span class="dva-num">1</span>
+            <h3>Paste &amp; protect the brief</h3>
+            <p>Drop any raw WhatsApp, email, or chat request. Client emails and phone numbers are masked locally before leaving your browser.</p>
+            <div class="dva-bar">
+              <span>PII Masking &amp; 5-Pillar Scope Ready</span>
+              <span class="dva-tag">Local Guard</span>
+            </div>
+          </div>
+          <div class="dva-col">
+            <span class="dva-num">2</span>
+            <h3>Audit &amp; span-lock claims</h3>
+            <p>Extractor maps claims across the 5 Universal Delivery Pillars, Skeptic runs the Two-Builder Test, and Span-Lock verifies every quote verbatim.</p>
+            <div class="dva-bar">
+              <span>Extractor, Skeptic &amp; Span-Lock Verified</span>
+              <span class="dva-tag">Automated</span>
+            </div>
+          </div>
+          <div class="dva-col">
+            <span class="dva-num">3</span>
+            <h3>Confirm &amp; send questions</h3>
+            <p>Review Confirmed, Unclear (Option A / B), and [To be confirmed] gaps, then copy Blocker-first questions straight to your client.</p>
+            <div class="dva-bar">
+              <span>Brief Checklist &amp; A/B Questions Ready</span>
+              <span class="dva-tag">Human Sign-Off</span>
+            </div>
           </div>
         </div>
-        <div class="dva-col">
-          <span class="dva-num">2</span>
-          <h3>Audit &amp; span-lock claims</h3>
-          <p>Extractor maps claims across the 5 Universal Delivery Pillars, Skeptic runs the Two-Builder Test, and Span-Lock verifies every quote verbatim.</p>
-          <div class="dva-bar">
-            <span>Extractor, Skeptic &amp; Span-Lock Verified</span>
-            <span class="dva-tag">Automated</span>
-          </div>
+        <div class="dva-live">
+          <span class="dva-live-badge">LIVE BRIEF CHECK</span>
+          <span class="dva-live-text" id="dvaLiveText">“website for our bakery” &mdash; <span class="g">mapped to Deliverable Artifact with verbatim quote.</span></span>
+          <span class="dva-live-status" id="dvaLiveStatus">&check; Span-Locked</span>
         </div>
-        <div class="dva-col">
-          <span class="dva-num">3</span>
-          <h3>Confirm &amp; send questions</h3>
-          <p>Review Confirmed, Unclear (Option A / B), and [To be confirmed] gaps, then copy Blocker-first questions straight to your client.</p>
-          <div class="dva-bar">
-            <span>Brief Checklist &amp; A/B Questions Ready</span>
-            <span class="dva-tag">Human Sign-Off</span>
-          </div>
-        </div>
-      </div>
-      <div class="dva-live">
-        <span class="dva-live-badge">LIVE BRIEF CHECK</span>
-        <span class="dva-live-text" id="dvaLiveText">“website for our bakery” &mdash; <span class="g">mapped to Deliverable Artifact with verbatim quote.</span></span>
-        <span class="dva-live-status" id="dvaLiveStatus">&check; Span-Locked</span>
-
       </div>
     </div>
   </section>
@@ -1546,25 +1626,48 @@
     </div>
   </section>
 
-  <!-- ============ CTA BANNER ============ -->
-  <section class="section" id="about" style="padding-top: 32px; padding-bottom: 48px;">
+  <!-- ============ CTA BANNER & HORIZON ============ -->
+  <section class="section" id="about">
     <div class="cta-banner">
       <div class="cta-glow" aria-hidden="true"></div>
       <div class="cta-left">
-        <h2>Ready to lock your next client brief?</h2>
+        <h2>Ready to lock your<br><em>next client brief?</em></h2>
         <p>Paste any WhatsApp, email, or chat request and get verified quotes, A/B questions, and [To be confirmed] gaps in seconds.</p>
       </div>
       <div class="cta-right">
-        <a class="btn btn-white" href="#workspace">Audit a brief &rsaquo;</a>
-        <a class="btn btn-ghost" href="#workspace" onclick="document.getElementById('sample')?.click()">Try sample</a>
-
+        <a class="btn btn-pill-solid" href="#workspace">Audit a brief</a>
+        <a class="btn btn-pill-outline" href="#how">Try sample</a>
       </div>
     </div>
+    <div class="about-horizon" aria-hidden="true"></div>
   </section>
 
   <footer class="footer-split">
-    <span>BriefReady &copy; 2026 &bull; Evidence-Locked Project Brief Review</span>
-    <span>Two-Builder Ambiguity Engine &bull; Deterministic Span-Lock Gate</span>
+    <div class="footer-pills">
+      <a class="footer-pill" href="#workspace">Launch Audit Workspace</a>
+      <a class="footer-pill" href="/login">Sign in</a>
+      <a class="footer-pill" href="/signup">Create account</a>
+    </div>
+    <p class="footer-quote">Evidence-Locked Project Brief Review.<br>Built on Two-Builder Ambiguity Engine.</p>
+    <div class="footer-brand">
+      <svg width="20" height="20" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
+        <rect x="2" y="2" width="3" height="3" rx="0.7"/>
+        <rect x="7" y="2" width="3" height="3" rx="0.7"/>
+        <rect x="12" y="3.5" width="3" height="3" rx="0.7"/>
+        <rect x="2" y="7" width="3" height="3" rx="0.7"/>
+        <rect x="7" y="7" width="3" height="3" rx="0.7"/>
+        <rect x="12" y="8.5" width="3" height="3" rx="0.7"/>
+        <rect x="2" y="12" width="3" height="3" rx="0.7"/>
+        <rect x="7" y="12" width="3" height="3" rx="0.7"/>
+        <rect x="12" y="13.5" width="3" height="3" rx="0.7"/>
+      </svg>
+      <span>BriefReady</span>
+    </div>
+    <div class="footer-meta">
+      <span>BriefReady &copy; 2026</span>
+      <span>Deterministic Span-Lock Gate</span>
+      <span>PII-Masked Intake</span>
+    </div>
   </footer>
 </div>
 
