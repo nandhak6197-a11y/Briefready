@@ -1101,15 +1101,24 @@
     position: fixed; inset: 0; z-index: 250;
     background: linear-gradient(180deg,
       #090d14 0%,
-      #111e2e 26%,
-      #1e3a52 52%,
-      #3b334d 76%,
-      #593f56 92%,
+      #111e2e 24%,
+      #1e3a52 46%,
+      #3b334d 66%,
+      #593f56 82%,
       #2a1e2e 100%
     );
+    background-size: 100% 180%;
+    background-position: 0% 100%;
     display: none; place-items: center; padding: 28px;
   }
-  .auth-backdrop.open { display: grid; }
+  .auth-backdrop.open {
+    display: grid;
+    animation: authHorizonRise 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes authHorizonRise {
+    0%   { background-position: 0% 100%; }
+    100% { background-position: 0% 0%; }
+  }
   .auth-home {
     position: fixed; top: 24px; left: 28px;
     background: transparent; border: 0; color: #cbd5e1; font-size: 13.5px;
