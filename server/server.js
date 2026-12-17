@@ -48,6 +48,8 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
 };
 
 function llmConfigs() {
@@ -350,7 +352,30 @@ async function serveStatic(req, res, urlPath) {
   }
   try {
     const data = await readFile(filePath);
-    res.writeHead(200, { 'Content-Type': MIME[extname(filePath)] || 'application/octet-stream' });
+    const mime = MIME[extname(filePath).toLowerCase()] || 'application/octet-stream';
+    const range = req.headers.range;
+    if (range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (m) {
+        const start = m[1] ? Number(m[1]) : 0;
+        const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+        if (start <= end && start < data.length) {
+          const chunk = data.subarray(start, end + 1);
+          res.writeHead(206, {
+            'Content-Type': mime,
+            'Content-Range': `bytes ${start}-${end}/${data.length}`,
+            'Accept-Ranges': 'bytes',
+            'Content-Length': chunk.length,
+          });
+          return res.end(chunk);
+        }
+      }
+    }
+    res.writeHead(200, {
+      'Content-Type': mime,
+      'Content-Length': data.length,
+      'Accept-Ranges': 'bytes',
+    });
     res.end(data);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' });

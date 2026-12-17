@@ -71,24 +71,20 @@ body.auth-page {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 11px;
   margin-bottom: 22px;
 }
-.auth-logo {
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(145deg, #27272a, #141418);
-  font-size: 13px;
-  font-weight: 700;
-  color: #f4f4f5;
+.auth-logo-img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 .auth-brand span {
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 600;
+  line-height: 1;
   letter-spacing: -0.01em;
   color: #f4f4f5;
 }

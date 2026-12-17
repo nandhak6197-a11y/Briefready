@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>BriefReady — Evidence-Locked Brief Auditor</title>
+<link rel="icon" type="image/png" href="/logo.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
@@ -723,19 +724,18 @@
   }
   .btn-pill-outline:hover { background: rgba(255,255,255,0.09) !important; border-color: rgba(255,255,255,0.48) !important; transform: translateY(-1px); }
   .hero2 .h2-dome-wrap {
-    margin: 48px auto 0; max-width: 680px; width: 100%;
+    margin: 34px auto 44px; max-width: 680px; width: 100%;
     display: flex; flex-direction: column; align-items: center;
   }
-  .h2-dome {
-    position: relative; width: min(520px, 88vw); height: 190px; overflow: hidden;
-    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-    border-top: 1px solid rgba(186, 230, 253, 0.34);
-    box-shadow: 0 -20px 64px rgba(148, 163, 184, 0.16), 0 -4px 20px rgba(186, 230, 253, 0.14);
-    background: radial-gradient(ellipse 80% 95% at 46% 32%, rgba(71, 85, 105, 0.55) 0%, rgba(28, 34, 48, 0.85) 38%, rgba(8, 10, 15, 0.98) 76%, #000000 100%);
+  .h2-video-frame {
+    position: relative; width: min(560px, 90vw); aspect-ratio: 16 / 9; max-height: 290px;
+    overflow: hidden; border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.52);
+    background: #090b10;
   }
-  .h2-dome .tb-vignette {
-    position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 24%, rgba(0,0,0,0.45) 72%, #000000 100%);
+  .h2-video {
+    display: block; width: 100%; height: 100%; object-fit: cover;
   }
   .nav a { white-space: nowrap; flex-shrink: 0; }
   .h2-card .ok { color:#86a98f !important; } .h2-card .wa { color:#c2a66b !important; }
@@ -923,20 +923,19 @@
   .cta-left p { margin: 0 auto; max-width: 520px; font-size: 15px; color: #94a3b8; }
   .cta-right { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
   .about-horizon {
-    width: 100%; height: 150px; margin-top: 64px;
+    width: 100%; height: clamp(230px, 30vh, 310px); margin-top: 52px;
     background: linear-gradient(180deg,
       rgba(0, 0, 0, 0) 0%,
-      rgba(186, 230, 253, 0.16) 28%,
-      rgba(125, 211, 252, 0.25) 46%,
-      rgba(189, 88, 41, 0.44) 68%,
-      rgba(94, 24, 36, 0.56) 84%,
-      #0c0912 100%
+      rgba(237, 210, 140, 0.16) 28%,
+      rgba(189, 88, 41, 0.34) 56%,
+      rgba(94, 24, 36, 0.54) 80%,
+      #140609 100%
     );
   }
   .footer-split {
     max-width: none; width: 100%; margin: 0;
-    padding: 36px 24px 54px;
-    background: #0c0912; border-top: 0;
+    padding: 40px 24px 56px;
+    background: #140609; border-top: 0;
     display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px;
     font-size: 12px; color: #71717a;
   }
@@ -954,9 +953,10 @@
   .footer-pill:hover { border-color: rgba(255, 255, 255, 0.42); background: rgba(255, 255, 255, 0.08); }
   .footer-quote { font-size: 14.5px; line-height: 1.5; color: #a1a1aa; margin: 4px 0 0; }
   .footer-brand {
-    display: inline-flex; align-items: center; gap: 10px;
-    font-size: 20px; font-weight: 500; letter-spacing: -0.02em; color: #f4f4f5;
+    display: inline-flex; align-items: center; justify-content: center; gap: 11px;
+    font-size: 20px; font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: #f4f4f5;
   }
+  .footer-brand img { display: block; width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
   .footer-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; color: #71717a; font-size: 12px; }
   /* ===== Rounded cards on intro layers vs crisp boxes in workspace ===== */
   #how .lp-card, #how .lp-summary, #pipeline .dva-col, #pipeline .dva-live {
@@ -1213,14 +1213,8 @@
     background: linear-gradient(180deg, rgba(16, 20, 30, 0.94) 0%, rgba(11, 13, 20, 0.97) 100%);
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 30px 80px rgba(0, 0, 0, 0.68);
   }
-  .auth-brand { display: flex; align-items: center; justify-content: center; gap: 9px; margin-bottom: 18px; }
-  .auth-brand .logo-mark {
-    width: 24px; height: 24px; margin: 0; display: grid; place-items: center;
-    border-radius: 4px; border: 1px solid rgba(255,255,255,0.22);
-    background: linear-gradient(145deg,#27272a,#141418);
-    font-size: 12px; font-weight: 700; color: #e4e4e7;
-  }
-  .auth-brand-name { font-size: 15px; font-weight: 600; letter-spacing: 0.04em; color: #e4e4e7; }
+  .auth-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 18px; }
+  .auth-brand-name { font-size: 17px; font-weight: 600; line-height: 1; letter-spacing: -0.01em; color: #e4e4e7; }
   .auth-heading {
     margin: 0 0 22px; text-align: center;
     font-size: 23px; font-weight: 400; letter-spacing: -0.02em; color: #f4f4f5;
@@ -1340,13 +1334,10 @@
     border-color: rgba(24, 24, 27, 0.34) !important;
   }
   body:not(.authed) .btn-pill-outline:hover { background: #ffffff !important; border-color: rgba(24, 24, 27, 0.62) !important; }
-  body:not(.authed) .h2-dome {
-    border-top: 1px solid rgba(56, 189, 248, 0.35);
-    box-shadow: 0 -10px 36px rgba(56, 189, 248, 0.20), 0 12px 32px rgba(15, 23, 42, 0.16);
-    background: radial-gradient(ellipse 84% 110% at 44% 26%, #64748b 0%, #334155 34%, #1e293b 66%, #0f172a 100%);
-  }
-  body:not(.authed) .h2-dome .tb-vignette {
-    background: linear-gradient(180deg, rgba(186, 230, 253, 0.24) 0%, transparent 28%, rgba(15, 23, 42, 0.35) 100%);
+  body:not(.authed) .h2-video-frame {
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 22px 54px rgba(15, 23, 42, 0.14);
+    background: #0b0d14;
   }
   body:not(.authed) #how {
     background: linear-gradient(180deg, #cde7fa 0%, #e1effb 46%, #f3f3f1 100%);
@@ -1412,17 +1403,20 @@
   body:not(.authed) #about .cta-left h2 em { color: #18181b; }
   body:not(.authed) #about .cta-left p { color: #52525b; }
   body:not(.authed) .about-horizon {
-    height: 168px;
+    height: clamp(230px, 30vh, 310px);
+    margin-top: 52px;
     background: linear-gradient(180deg,
       #f3f3f1 0%,
-      #dcecf8 26%,
-      #9ce6ef 46%,
-      #8b371d 68%,
-      #3f1822 86%,
-      #14111d 100%
+      #f6eedb 18%,
+      #edd28c 37%,
+      #d47a3e 53%,
+      #bd5829 64%,
+      #6b1b26 79%,
+      #380c16 90%,
+      #140609 100%
     );
   }
-  body:not(.authed) .footer-split { background: #14111d; }
+  body:not(.authed) .footer-split { background: #140609; }
   body:not(.authed) .back-top { background: #18181b; color: #f4f4f5; border-color: rgba(255,255,255,0.16); }
   body.authed .footer-split { background: #000000; border-top: 1px solid rgba(255,255,255,0.08); }
 </style>
@@ -1441,17 +1435,7 @@
 <!-- ============ FLOATING PILL HEADER / NAV ============ -->
 <header class="site-header" id="siteHeader">
   <a class="brand" href="#top" aria-label="BriefReady home">
-    <svg class="logo-dots" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
-      <rect x="2" y="2" width="3" height="3" rx="0.7"/>
-      <rect x="7" y="2" width="3" height="3" rx="0.7"/>
-      <rect x="12" y="3.5" width="3" height="3" rx="0.7"/>
-      <rect x="2" y="7" width="3" height="3" rx="0.7"/>
-      <rect x="7" y="7" width="3" height="3" rx="0.7"/>
-      <rect x="12" y="8.5" width="3" height="3" rx="0.7"/>
-      <rect x="2" y="12" width="3" height="3" rx="0.7"/>
-      <rect x="7" y="12" width="3" height="3" rx="0.7"/>
-      <rect x="12" y="13.5" width="3" height="3" rx="0.7"/>
-    </svg>
+    <img src="/logo.png" alt="BriefReady" width="26" height="26" style="display:block;object-fit:contain;" />
   </a>
   <nav class="nav" id="mainNav" aria-label="Main navigation">
     <a href="#top" data-nav="top">Home</a>
@@ -1484,7 +1468,7 @@
   <button type="button" class="auth-home" id="authClose">&lsaquo; Home</button>
   <div class="auth-modal">
     <div class="auth-brand">
-      <div class="logo-mark">B</div>
+      <img src="/logo.png" alt="BriefReady" width="28" height="28" style="display:block;object-fit:contain;flex-shrink:0;" />
       <span class="auth-brand-name">BriefReady</span>
     </div>
     <h2 class="auth-heading" id="authHeading">Lock your brief</h2>
@@ -1527,9 +1511,9 @@
         <a class="btn btn-pill-outline" href="#how">Get a demo</a>
       </div>
     </div>
-    <div class="h2-dome-wrap" aria-hidden="true">
-      <div class="h2-dome">
-        <div class="tb-vignette" aria-hidden="true"></div>
+    <div class="h2-dome-wrap">
+      <div class="h2-video-frame">
+        <video class="h2-video" id="heroVideo" src="/hero-loop.mp4" autoplay loop muted playsinline preload="auto" aria-label="BriefReady intro preview video"></video>
       </div>
     </div>
   </header>
@@ -1792,17 +1776,7 @@
     </div>
     <p class="footer-quote">Evidence-Locked Project Brief Review.<br>Built on Two-Builder Ambiguity Engine.</p>
     <div class="footer-brand">
-      <svg width="20" height="20" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true">
-        <rect x="2" y="2" width="3" height="3" rx="0.7"/>
-        <rect x="7" y="2" width="3" height="3" rx="0.7"/>
-        <rect x="12" y="3.5" width="3" height="3" rx="0.7"/>
-        <rect x="2" y="7" width="3" height="3" rx="0.7"/>
-        <rect x="7" y="7" width="3" height="3" rx="0.7"/>
-        <rect x="12" y="8.5" width="3" height="3" rx="0.7"/>
-        <rect x="2" y="12" width="3" height="3" rx="0.7"/>
-        <rect x="7" y="12" width="3" height="3" rx="0.7"/>
-        <rect x="12" y="13.5" width="3" height="3" rx="0.7"/>
-      </svg>
+      <img src="/logo.png" alt="BriefReady" width="28" height="28" />
       <span>BriefReady</span>
     </div>
     <div class="footer-meta">
@@ -1820,6 +1794,15 @@
 /* ============ HELPERS ============ */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+(function ensureMutedHeroVideo() {
+  const hv = $('heroVideo');
+  if (!hv) return;
+  hv.muted = true;
+  hv.defaultMuted = true;
+  hv.volume = 0;
+  hv.loop = true;
+  hv.play().catch(() => {});
+})();
 
 /* ============ NIGHT SKY CANVAS (minimal quiet stars) ============ */
 (function () {
