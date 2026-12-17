@@ -20,6 +20,7 @@ import { runBenchmark } from '../lib/benchmark.js';
 import { mergeThread, scanContradictions } from '../lib/threads.js';
 import { competitorTable } from '../lib/competitors.js';
 import { evaluateScopeGuard } from '../lib/scopeguard.js';
+import { TERMS_DATA } from '../lib/scoperecord.js';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const PUBLIC = join(ROOT, 'public');
@@ -342,6 +343,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/scope-guard') {
       return await handleScopeGuard(req, res);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/terms') {
+      return json(res, 200, TERMS_DATA);
     }
     if (req.method === 'GET' && url.pathname === '/api/health') {
       return json(res, 200, { ok: true, llm_configured: !!llmConfig(), pillars: PILLARS });

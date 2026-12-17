@@ -1,0 +1,26 @@
+{
+  "disclaimer": "Informational checklist only — not legal advice. Consult a qualified legal professional for enforceable contracts.",
+  "jurisdictions": [
+    {
+      "code": "IN",
+      "name": "India (General Practice & BSA / Contract Norms)",
+      "source": "Indian Contract Act principles & Indian law-firm commentary on freelance agreements / Section 65B BSA chat records",
+      "terms": [
+        { "id": "in-deliverables", "pillar": "Deliverable Artifact", "label": "Explicit deliverables & acceptance criteria in writing" },
+        { "id": "in-timeline", "pillar": "Timeline & Constraints", "label": "Calendar delivery date & revision cap" },
+        { "id": "in-payment", "pillar": "Timeline & Constraints", "label": "Fee amount, milestone schedule & payment due window" },
+        { "id": "in-inputs", "pillar": "Inputs & Ownership", "label": "Client-supplied assets & IP ownership upon full payment" }
+      ]
+    },
+    {
+      "code": "JP",
+      "name": "Japan (Freelance Act — effective 1 Nov 2024)",
+      "source": "Japan Act on Ensuring Proper Transactions Involving Specified Entrusted Business Operators (Freelance Act, law-firm summaries)",
+      "terms": [
+        { "id": "jp-written-scope", "pillar": "Deliverable Artifact", "label": "Written statement of work / scope of services" },
+        { "id": "jp-payment-60d", "pillar": "Timeline & Constraints", "label": "Payment amount & payment date within 60 days of receipt" },
+        { "id": "jp-retention", "pillar": "Definition of Done", "label": "Written record retained for at least 4 years" }
+      ]
+    }
+  ]
+}

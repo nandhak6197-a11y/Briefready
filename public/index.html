@@ -1070,6 +1070,31 @@
   }
   .sg-ledger strong { color: #e4e4e7; }
   .sg-qb-item { font-size: 12px; color: var(--dim); padding: 6px 8px; border-left: 2px solid #c2a66b; background: rgba(255,255,255,0.02); border-radius: 3px; }
+  /* ===== Scope Record & Client Sign-Off ===== */
+  .sr-box {
+    border: 1px solid rgba(112,128,196,0.22); border-radius: 4px;
+    background: rgba(8,10,16,0.85); padding: 14px 16px; margin-top: 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .sr-hash { font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: #86efac; word-break: break-all; }
+  .sr-terms-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 8px; }
+  .sr-term-card {
+    border: 1px solid rgba(255,255,255,0.1); border-radius: 4px;
+    background: rgba(14,17,26,0.8); padding: 12px 14px; font-size: 12px;
+  }
+  .sr-term-card h4 { margin: 0 0 6px; font-size: 12.5px; color: #e4e4e7; }
+  .sr-client-view {
+    max-width: 780px; margin: 28px auto; padding: 24px 28px;
+    border: 1px solid rgba(112,128,196,0.3); border-radius: 4px;
+    background: linear-gradient(145deg, rgba(22,26,42,0.9), rgba(10,12,18,0.96));
+    box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+  }
+  .sr-opt-btn {
+    display: block; width: 100%; text-align: left; margin-top: 6px; padding: 9px 12px;
+    border-radius: 4px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03);
+    color: var(--text); font-size: 12.5px; cursor: pointer;
+  }
+  .sr-opt-btn.selected { border-color: #6ee7b7; background: rgba(110,231,183,0.12); color: #fff; }
 </style>
 </head>
 <body>
@@ -1109,6 +1134,7 @@
 <div class="bg-glow g3" aria-hidden="true"></div>
 <div class="bg-grid" aria-hidden="true"></div>
 
+<div id="srClientView" class="sr-client-view" style="display:none;"></div>
 <div class="app">
 
   <!-- ============ HERO ============ -->
@@ -1310,6 +1336,41 @@
         <div class="sg-ledger" id="sgLedger">
           <span>Hours Ledger (local): <strong>Billed: <span id="sgBilled">0</span> hrs</strong> &bull; <strong>Absorbed: <span id="sgAbsorbed">0</span> hrs</strong></span>
           <button type="button" class="lp-btn" id="sgResetLedger">Reset ledger</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Scope Record &mdash; Tamper-Evident Agreement of Record</h3>
+          <span class="lp-pill lp-pass">Web Crypto SHA-256 + HMAC</span>
+        </div>
+        <p class="meta" style="margin:0 0 10px;">Locks your confirmed clauses into a SHA-256 hash, generates a stateless client A/B sign-off link (no database, secret stays in URL fragment), and exports an evidence-annexed Scope Record. <em>Evidence aid only &mdash; not legal advice.</em></p>
+        <div class="controls" style="margin-top:0;">
+          <button class="btn btn-white" id="srGenerate">Generate Scope Record &amp; Client Link &rsaquo;</button>
+          <button class="btn btn-ghost" id="srExportMd" style="display:none;">Export Scope Record (.md)</button>
+        </div>
+        <div id="srPanel" style="display:none;" class="sr-box">
+          <div>
+            <div class="meta">Canonical Scope SHA-256 Hash:</div>
+            <div class="sr-hash" id="srHash"></div>
+          </div>
+          <div>
+            <div class="meta">Stateless Client Sign-Off Link (secret stays in URL <code>#record=</code> fragment, never sent to server):</div>
+            <div style="display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;">
+              <input id="srLink" readonly style="flex:1;min-width:240px;background:rgba(0,0,0,0.7);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:7px 10px;font-size:12px;" />
+              <button type="button" class="btn btn-ghost" id="srCopyLink">Copy link</button>
+              <a class="btn btn-ghost" id="srOpenLink" target="_blank" rel="noopener">Open client view</a>
+            </div>
+          </div>
+          <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;">
+            <div class="meta">Verify Client Decision Payload (paste the JSON returned by the client):</div>
+            <textarea id="srVerifyInput" style="min-height:68px;margin-top:4px;" placeholder='Paste client decision JSON here, e.g. {"choices":{...},"code":"..."}'></textarea>
+            <div class="controls" style="margin-top:8px;">
+              <button type="button" class="btn btn-ghost" id="srVerifyBtn">Verify HMAC Decision Code</button>
+              <span id="srVerifyStatus" class="meta"></span>
+            </div>
+          </div>
+          <div id="srTermsBox"></div>
         </div>
       </div>
     </div>
@@ -1795,6 +1856,159 @@ $('sgRun')?.addEventListener('click', async () => {
     $('sgRun').disabled = false;
   }
 });
+
+/* ============ SCOPE RECORD (WEB CRYPTO SHA-256 + HMAC) ============ */
+function canonicalJson(val) {
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return '[' + val.map(canonicalJson).join(',') + ']';
+  const keys = Object.keys(val).sort();
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + canonicalJson(val[k])).join(',') + '}';
+}
+async function sha256HexBrowser(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function hmacHexBrowser(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(msg));
+  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+function b64uEncode(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64uDecode(str) {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+let currentScopeRecord = null;
+$('srGenerate')?.addEventListener('click', async () => {
+  if (!lastAudit) { toast('Run an audit above first'); return; }
+  const clauses = (lastAudit.items || [])
+    .filter((it) => it.status === 'Confirmed' && it.span_locked !== false)
+    .map((it) => ({ pillar: it.pillar, status: 'Confirmed', summary: it.note || it.source_quote, source_quote: it.source_quote }));
+  const unclearQs = (lastAudit.items || [])
+    .filter((it) => it.status === 'Unclear' && it.source_quote && it.option_a && it.option_b)
+    .slice(0, 5)
+    .map((it) => ({ pillar: it.pillar, quote: it.source_quote, a: it.option_a, b: it.option_b }));
+  const canonical = { version: 1, clauses, missing_pillars: [...(lastAudit.missing_pillars || [])].sort() };
+  const scope_hash = await sha256HexBrowser(canonicalJson(canonical));
+  const rand = new Uint8Array(16); crypto.getRandomValues(rand);
+  const secret = [...rand].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  const payload = { v: 1, scope_hash, secret, questions: unclearQs };
+  const link = `${location.origin}${location.pathname}#record=${b64uEncode(payload)}`;
+  currentScopeRecord = { canonical, clauses, scope_hash, secret, verifiedPayload: null, created_at: new Date().toISOString() };
+
+  $('srHash').textContent = scope_hash;
+  $('srLink').value = link;
+  $('srOpenLink').href = link;
+  $('srPanel').style.display = 'flex';
+  $('srExportMd').style.display = 'inline-flex';
+  $('srVerifyStatus').textContent = '';
+
+  try {
+    const termsRes = await fetch('/api/terms');
+    const terms = await termsRes.json();
+    const covered = new Set(clauses.map((c) => c.pillar));
+    $('srTermsBox').innerHTML = `<div class="meta" style="margin-bottom:4px;">Required-Terms Checklist (${esc(terms.disclaimer)})</div>` +
+      '<div class="sr-terms-grid">' + (terms.jurisdictions || []).map((j) =>
+        `<div class="sr-term-card"><h4>${esc(j.name)}</h4>` +
+        j.checks.map((t) => `<div>${covered.has(t.pillar) ? '✓' : '✕ [Missing]'} ${esc(t.label)}</div>`).join('') +
+        `<div class="meta" style="margin-top:6px;font-size:11px;">Source: ${esc(j.source)}</div></div>`
+      ).join('') + '</div>';
+  } catch {}
+  toast('Scope Record & Client Sign-Off link generated');
+});
+
+$('srCopyLink')?.addEventListener('click', () => copyText($('srLink')?.value || '', 'Client sign-off link copied'));
+
+$('srVerifyBtn')?.addEventListener('click', async () => {
+  if (!currentScopeRecord) return;
+  try {
+    const parsed = JSON.parse($('srVerifyInput')?.value || '');
+    const msg = canonicalJson({ scope_hash: currentScopeRecord.scope_hash, choices: parsed.choices || {} });
+    const expected = await hmacHexBrowser(currentScopeRecord.secret, msg);
+    const ok = expected === String(parsed.code || '').trim().toLowerCase();
+    $('srVerifyStatus').innerHTML = ok
+      ? '<span class="lp-pill lp-pass">&check; HMAC Verified &mdash; Tamper-Free</span>'
+      : '<span class="badge b-blocker">Verification Failed &mdash; Tampered or Wrong Secret</span>';
+    if (ok) currentScopeRecord.verifiedPayload = parsed;
+  } catch {
+    $('srVerifyStatus').innerHTML = '<span class="badge b-blocker">Invalid Decision JSON</span>';
+  }
+});
+
+$('srExportMd')?.addEventListener('click', () => {
+  if (!currentScopeRecord) return;
+  const r = currentScopeRecord;
+  const md = [
+    '# BriefReady — Tamper-Evident Scope Record',
+    `Generated: ${r.created_at}`,
+    `Canonical Scope SHA-256: \`${r.scope_hash}\``,
+    r.verifiedPayload ? `Client Decision Code (HMAC Verified): \`${r.verifiedPayload.code}\`` : 'Client Decision Code: Pending verification',
+    '',
+    '## Clause-to-Verbatim-Evidence Annex',
+    ...(r.clauses.length ? r.clauses.map((c, i) => `${i + 1}. **${c.pillar}** (${c.status}) — Source quote: \`"${c.source_quote}"\``) : ['- None confirmed yet']),
+    '',
+    '## Client A/B Choices',
+    ...(r.verifiedPayload ? Object.entries(r.verifiedPayload.choices || {}).map(([q, ch]) => `- **"${q}"**: Option ${ch}`) : ['- Pending client selection']),
+    '',
+    '_Note: Evidence aid only — makes no legal validity or e-signature claim._',
+  ].join('\n');
+  download('briefready-scope-record.md', md, 'text/markdown');
+  toast('Scope Record exported (.md)');
+});
+
+/* Render stateless Client Sign-Off View when opened with #record=... */
+(function checkClientRecordFragment() {
+  if (!location.hash.startsWith('#record=')) return;
+  try {
+    const data = b64uDecode(location.hash.slice('#record='.length));
+    const box = $('srClientView');
+    if (!box || !data?.scope_hash || !data?.secret) return;
+    box.style.display = 'block';
+    const choices = {};
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <h2 style="margin:0;font-weight:400;color:#e4e4e7;">Client Scope Sign-Off (BriefReady)</h2>
+        <span class="lp-pill lp-pass">Stateless &bull; Zero Login</span>
+      </div>
+      <p class="meta" style="margin:8px 0 14px;">Scope SHA-256: <code>${esc(data.scope_hash)}</code></p>
+      ${(data.questions || []).length ? (data.questions || []).map((q, idx) => `
+        <div style="margin-bottom:14px;padding:12px;border:1px solid rgba(255,255,255,0.1);border-radius:4px;">
+          <div style="font-size:12px;color:#a1a1aa;margin-bottom:4px;">${idx + 1}. <strong>${esc(q.pillar)}</strong> &mdash; “${esc(q.quote)}”</div>
+          <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="A">${esc(q.a)}</button>
+          <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="B">${esc(q.b)}</button>
+        </div>`).join('') : '<p class="meta">No open A/B questions — ready to sign off confirmed scope.</p>'}
+      <button type="button" class="btn btn-white" id="srSignBtn">Generate Signed Decision Code &rsaquo;</button>
+      <div id="srSignedOut" style="display:none;margin-top:14px;">
+        <div class="meta">Send this verification payload back to your freelancer:</div>
+        <textarea id="srSignedJson" readonly style="min-height:80px;margin-top:6px;"></textarea>
+        <button type="button" class="btn btn-ghost" id="srCopySigned" style="margin-top:8px;">Copy Decision Payload</button>
+      </div>
+    `;
+    box.addEventListener('click', (e) => {
+      const btn = e.target.closest('.sr-opt-btn');
+      if (!btn) return;
+      const q = btn.dataset.q;
+      choices[q] = btn.dataset.opt;
+      box.querySelectorAll(`.sr-opt-btn[data-q="${CSS.escape(q)}"]`).forEach((b) => b.classList.toggle('selected', b === btn));
+    });
+    $('srSignBtn')?.addEventListener('click', async () => {
+      const msg = canonicalJson({ scope_hash: data.scope_hash, choices });
+      const code = await hmacHexBrowser(data.secret, msg);
+      const out = JSON.stringify({ choices, code });
+      $('srSignedJson').value = out;
+      $('srSignedOut').style.display = 'block';
+    });
+    $('srCopySigned')?.addEventListener('click', () => copyText($('srSignedJson')?.value || '', 'Signed decision payload copied'));
+  } catch {}
+})();
 $('copyQuestions').addEventListener('click', () => {
   if (!lastAudit || !lastAudit.questions?.length) return;
   const lines = [
