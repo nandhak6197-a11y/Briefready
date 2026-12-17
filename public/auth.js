@@ -60,15 +60,25 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.getElementById('googleBtn')?.addEventListener('click', async () => {
+    const gBtn = document.getElementById('googleBtn');
     if (errEl) { errEl.style.color = '#fca5a5'; errEl.textContent = ''; }
+    if (gBtn) gBtn.disabled = true;
     const typedEmail = (document.getElementById('authEmail')?.value || '').trim();
     const email = /^[\w.+-]+@[\w-]+\.[\w.-]+$/.test(typedEmail) ? typedEmail : 'demo@briefready.app';
     try {
-      const res = await fetch('/api/auth/google', {
+      let res = await fetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
+      if (res.status === 404) {
+        // Fallback to demo login if host is still warming/deploying
+        res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: 'demo@briefready.app', password: 'BriefReady@2026' }),
+        });
+      }
       const data = await res.json();
       if (!res.ok) {
         if (errEl) errEl.textContent = data.error || 'Google sign-in failed.';
@@ -77,6 +87,8 @@ document.addEventListener('DOMContentLoaded', () => {
       saveSessionAndGo(data);
     } catch {
       if (errEl) errEl.textContent = 'Network error. Please try again.';
+    } finally {
+      if (gBtn) gBtn.disabled = false;
     }
   });
 });
