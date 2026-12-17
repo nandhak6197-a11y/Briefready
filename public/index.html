@@ -1099,22 +1099,29 @@
   /* ===== Full-Screen Dark-Gradient Auth Screen (Adaption-style layout) ===== */
   .auth-backdrop {
     position: fixed; inset: 0; z-index: 250;
-    background: radial-gradient(ellipse 80% 70% at 50% 85%, rgba(62, 54, 98, 0.42), transparent 65%),
-                linear-gradient(160deg, #07090f 0%, #0f172a 48%, #181428 82%, #090b11 100%);
-    display: none; place-items: center; padding: 24px;
+    background: linear-gradient(180deg,
+      #090d14 0%,
+      #111e2e 26%,
+      #1e3a52 52%,
+      #3b334d 76%,
+      #593f56 92%,
+      #2a1e2e 100%
+    );
+    display: none; place-items: center; padding: 28px;
   }
   .auth-backdrop.open { display: grid; }
   .auth-home {
     position: fixed; top: 24px; left: 28px;
-    background: transparent; border: 0; color: #a1a1aa; font-size: 13.5px;
+    background: transparent; border: 0; color: #cbd5e1; font-size: 13.5px;
     cursor: pointer; padding: 6px 8px; display: inline-flex; align-items: center; gap: 6px;
   }
   .auth-home:hover { color: #ffffff; }
   .auth-modal {
-    width: 100%; max-width: 396px; padding: 38px 32px 32px;
-    border: 1px solid rgba(112, 128, 196, 0.28); border-radius: 4px;
-    background: linear-gradient(155deg, rgba(16, 20, 32, 0.94), rgba(9, 11, 17, 0.98));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 28px 70px rgba(0,0,0,0.8);
+    width: 100%; max-width: 446px; min-height: 520px; padding: 48px 42px 42px;
+    display: flex; flex-direction: column; justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px;
+    background: linear-gradient(180deg, rgba(16, 20, 30, 0.94) 0%, rgba(11, 13, 20, 0.97) 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 30px 80px rgba(0, 0, 0, 0.68);
   }
   .auth-brand { display: flex; align-items: center; justify-content: center; gap: 9px; margin-bottom: 18px; }
   .auth-brand .logo-mark {
