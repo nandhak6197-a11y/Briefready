@@ -16,12 +16,13 @@ body.auth-page {
   place-items: center;
   padding: 0 16px;
   background: linear-gradient(180deg,
-    #080c13 0%,
-    #0c1420 34%,
-    #162a40 54%,
-    #264b69 72%,
-    #4f3d5c 88%,
-    #74526d 100%
+    #120508 0%,
+    #1e070d 32%,
+    #2e0a13 52%,
+    #5e1824 64%,
+    #bd5829 76%,
+    #edd28c 90%,
+    #f9f3e6 100%
   );
   background-size: 100% 210%;
   background-position: 0% 0%;
@@ -62,7 +63,7 @@ body.auth-page {
   border-right: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 0;
   border-bottom: 0;
-  background: linear-gradient(180deg, rgba(16, 20, 30, 0.95) 0%, rgba(10, 12, 19, 0.98) 100%);
+  background: linear-gradient(180deg, rgba(20, 13, 16, 0.94) 0%, rgba(11, 9, 12, 0.98) 100%);
   box-shadow: 0 32px 90px rgba(0, 0, 0, 0.72);
 }
 
