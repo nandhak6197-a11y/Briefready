@@ -1133,6 +1133,32 @@
     cursor: pointer; white-space: nowrap; flex-shrink: 0;
   }
   .nav-auth-btn:hover { border-color: rgba(255,255,255,0.38); background: rgba(255,255,255,0.05); }
+
+  /* ===== View segregation: Intro (logged out) vs App (logged in) ===== */
+  body:not(.authed) #workspace { display: none !important; }
+  body.authed #top, body.authed #how, body.authed #pipeline, body.authed #about { display: none !important; }
+  body.authed .nav a[data-nav], body.authed .nav-cta { display: none !important; }
+  body.client-signoff .app, body.client-signoff #topBanner, body.client-signoff .nav a, body.client-signoff .nav-tab, body.client-signoff .nav-auth-btn { display: none !important; }
+  body.authed[data-tab="r2"] .r3-panel { display: none !important; }
+  body.authed[data-tab="r3"] .r2-panel { display: none !important; }
+  .nav-tab {
+    display: none; background: transparent; border: 0; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    color: var(--dim); font-size: 13.5px; font-weight: 500; padding: 6px 10px; border-bottom: 2px solid transparent;
+  }
+  body.authed .nav-tab { display: inline-flex; }
+  .nav-tab:hover { color: #e4e4e7; }
+  .nav-tab.active { color: #fff; border-bottom-color: #d4d4d8; }
+  .auth-backdrop { background: rgba(0, 0, 0, 0.94); }
+  .auth-brand { text-align: center; margin-bottom: 16px; }
+  .auth-brand .logo-mark {
+    width: 40px; height: 40px; margin: 0 auto 8px; display: grid; place-items: center;
+    border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); background: linear-gradient(145deg,#27272a,#141418);
+    font-weight: 700; color: #e4e4e7;
+  }
+  .auth-brand p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); }
+  .ow-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+  .ow-table th, .ow-table td { border: 1px solid rgba(255,255,255,0.1); padding: 7px 9px; text-align: left; }
+  .ow-table th { color: var(--dim); font-weight: 600; background: rgba(255,255,255,0.03); }
 </style>
 </head>
 <body>
@@ -1159,6 +1185,8 @@
     <a href="#pipeline" data-nav="pipeline">Pipeline</a>
     <a href="#workspace" data-nav="workspace">Audit</a>
     <a href="#about" data-nav="about">About</a>
+    <button type="button" class="nav-tab active" data-tab="r2">Round 2 &middot; Brief Audit</button>
+    <button type="button" class="nav-tab" data-tab="r3">Round 3 &middot; Scope Suite</button>
     <button type="button" class="nav-auth-btn" id="navAuthBtn">Sign in</button>
     <a href="#workspace" class="nav-cta">Launch audit &rsaquo;</a>
   </nav>
@@ -1178,6 +1206,11 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <h3 id="authTitle" style="margin:0;font-size:16px;font-weight:500;color:#e4e4e7;">BriefReady Account</h3>
       <button type="button" class="lp-btn" id="authClose" aria-label="Close">✕</button>
+    </div>
+    <div class="auth-brand">
+      <div class="logo-mark">B</div>
+      <div style="font-size:15px;color:#e4e4e7;font-weight:600;letter-spacing:0.12em;">BRIEFREADY</div>
+      <p>Sign in to open the Round 2 Brief Audit and Round 3 Scope Suite.</p>
     </div>
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="tabLogin">Log in</button>
@@ -1327,12 +1360,16 @@
 
   <!-- ============ WORKSPACE ============ -->
   <section class="section" id="workspace">
-    <div class="section-head">
-      <h2>The Audit Workspace</h2>
+    <div class="section-head r3-panel">
+      <h2>Round 3 &mdash; Scope Suite</h2>
+      <p>Scope Guard (mid-project change control), Scope Record (tamper-evident sign-off), and Open-World Intake (code-mixed briefs). Run a Round 2 audit first to lock clauses.</p>
+    </div>
+    <div class="section-head r2-panel">
+      <h2>Round 2 &mdash; The Audit Workspace</h2>
       <p>Paste any client message below. Verified quotes, Option A/B ambiguities, missing gaps, and ready-to-send client questions appear underneath.</p>
     </div>
     <div class="workspace">
-      <div class="panel">
+      <div class="panel r2-panel">
         <div class="panel-head">
           <h3>Client brief (raw)</h3>
           <span class="lp-pill lp-pass">PII Masking: Active (Masked Before API)</span>
@@ -1352,7 +1389,7 @@
         <div class="status-line" id="status"></div>
         <div class="kbd-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> to run · <kbd>Ctrl</kbd> + <kbd>L</kbd> to load sample · <kbd>Esc</kbd> to clear</div>
       </div>
-      <div class="panel">
+      <div class="panel r2-panel">
         <div class="panel-head">
           <h3>Findings</h3>
           <span class="lp-pill lp-queue">Span-Lock Enforced</span>
@@ -1379,7 +1416,7 @@
         </div>
 
       </div>
-      <div class="panel">
+      <div class="panel r3-panel">
         <div class="panel-head">
           <h3>Scope Guard &mdash; Mid-Project Change Control</h3>
           <span class="lp-pill lp-check">Round 3 Core</span>
@@ -1413,7 +1450,20 @@
         </div>
       </div>
 
-      <div class="panel">
+      <div class="panel r3-panel">
+        <div class="panel-head">
+          <h3>Open-World Intake &mdash; Code-Mixed Briefs</h3>
+          <span class="lp-pill lp-pass">Hinglish &bull; Tanglish &bull; [NAME] masking</span>
+        </div>
+        <p class="meta" style="margin:0 0 10px;">Quotes stay in the original script/romanisation so Span-Lock still verifies them; English glosses are shown separately as unverified translation.</p>
+        <div class="controls" style="margin-top:0;">
+          <button class="btn btn-white" id="owRun">Run 0/25/50/75% code-mixed benchmark &rsaquo;</button>
+          <button class="btn btn-ghost" id="owSample">Audit a Hinglish sample</button>
+        </div>
+        <div id="owResult"></div>
+      </div>
+
+      <div class="panel r3-panel">
         <div class="panel-head">
           <h3>Scope Record &mdash; Tamper-Evident Agreement of Record</h3>
           <span class="lp-pill lp-pass">Web Crypto SHA-256 + HMAC</span>
@@ -1814,7 +1864,11 @@ $('clear').addEventListener('click', () => {
 
 /* ============ KEYBOARD SHORTCUTS ============ */
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { $('clear').click(); return; }
+  if (e.key === 'Escape') {
+    if ($('authBackdrop')?.classList.contains('open')) { $('authBackdrop').classList.remove('open'); return; }
+    $('clear').click();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('run').click(); }
   if ((e.ctrlKey || e.metaKey) && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); loadSample(); }
 });
@@ -2000,6 +2054,18 @@ $('srGenerate')?.addEventListener('click', async () => {
   toast('Scope Record & Client Sign-Off link generated');
 });
 
+$('owRun')?.addEventListener('click', async () => {
+  $('owResult').innerHTML = '<div class="status-line working"><span class="spinner"></span>Running benchmark…</div>';
+  try {
+    const d = await (await fetch('/api/benchmark')).json();
+    const rows = (d.codemix?.levels || []).map((l) =>
+      `<tr><td>${l.mix_pct}%</td><td>${Math.round(l.grounded_precision * 100)}%</td><td>${Math.round(l.ambiguity_recall * 100)}%</td><td>${esc((l.detected_quotes || []).slice(0, 6).join(', '))}</td></tr>`).join('');
+    $('owResult').innerHTML = `<table class="ow-table"><thead><tr><th>Code-mixing</th><th>Grounded-quote precision</th><th>Ambiguity recall</th><th>Detected quotes (verbatim)</th></tr></thead><tbody>${rows}</tbody></table>`;
+  } catch (err) {
+    $('owResult').innerHTML = `<span class="err">✗ ${esc(err.message)}</span>`;
+  }
+});
+
 $('srCopyLink')?.addEventListener('click', () => copyText($('srLink')?.value || '', 'Client sign-off link copied'));
 
 $('srVerifyBtn')?.addEventListener('click', async () => {
@@ -2046,6 +2112,7 @@ $('srExportMd')?.addEventListener('click', () => {
     const data = b64uDecode(location.hash.slice('#record='.length));
     const box = $('srClientView');
     if (!box || !data?.scope_hash || !data?.secret) return;
+    document.body.classList.add('client-signoff');
     box.style.display = 'block';
     const choices = {};
     box.innerHTML = `
@@ -2297,11 +2364,36 @@ $('run').addEventListener('click', async () => {
     } catch {}
     renderAuthNav();
   }
+  function setTab(t) {
+    document.body.dataset.tab = t;
+    document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
+  }
   function renderAuthNav() {
     const u = getStoredUser();
+    document.body.classList.toggle('authed', !!u);
+    if (!document.body.dataset.tab) setTab('r2');
     if (!navBtn) return;
     navBtn.textContent = u ? `${u.name.split(' ')[0]} · Sign out` : 'Sign in';
   }
+  document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => {
+    setTab(b.dataset.tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }));
+  // Logged-out users clicking any workspace CTA get the login screen instead.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href="#workspace"]');
+    if (!a || getStoredUser()) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setMode('login');
+    backdrop?.classList.add('open');
+  }, true);
+  $('owSample')?.addEventListener('click', () => {
+    $('input').value = 'Bhai mujhe bakery ke liye ek simple sa website chahiye jaldi. Menu aur contact form bhi hona chahiye. Regards, Rahul';
+    setTab('r2');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('run').click();
+  });
   renderAuthNav();
 
   function setMode(m) {
@@ -2317,6 +2409,7 @@ $('run').addEventListener('click', async () => {
     const u = getStoredUser();
     if (u) {
       setSession(null, null);
+      window.scrollTo({ top: 0 });
       toast('Signed out');
       return;
     }
@@ -2342,6 +2435,8 @@ $('run').addEventListener('click', async () => {
       return false;
     }
     setSession(data.token, data.user);
+    setTab('r2');
+    window.scrollTo({ top: 0 });
     backdrop?.classList.remove('open');
     toast(`Signed in as ${data.user.name}`);
     return true;
