@@ -145,9 +145,9 @@
   /* ============ FLOATING PILL HEADER / NAV ============ */
   .site-header {
     position: sticky; top: 14px; z-index: 50;
-    display: flex; align-items: center; justify-content: center; gap: 12px;
-    padding: 8px clamp(16px, 4vw, 32px);
-    min-height: 58px;
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    padding: 10px clamp(16px, 4vw, 32px);
+    min-height: 64px;
     background: transparent;
     border-bottom: 0;
     transition: transform var(--t-med) var(--ease);
@@ -159,7 +159,7 @@
   }
   .brand {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 44px; height: 42px;
+    width: 52px; height: 46px;
     border-radius: 999px;
     background: rgba(16, 18, 24, 0.84);
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -171,10 +171,10 @@
     transition: transform var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
   }
   .brand:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.32); background: rgba(24, 26, 34, 0.92); }
-  .brand .logo-dots { display: block; width: 16px; height: 16px; color: #f4f4f5; }
+  .brand .logo-dots { display: block; width: 19px; height: 19px; color: #f4f4f5; }
   .nav {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 5px 6px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 8px;
     border-radius: 999px;
     background: rgba(16, 18, 24, 0.84);
     border: 1px solid rgba(255, 255, 255, 0.14);
@@ -184,8 +184,8 @@
   }
   .nav a {
     position: relative;
-    padding: 7px 14px;
-    font-size: 11.5px; font-weight: 500;
+    padding: 9px 18px;
+    font-size: 12px; font-weight: 500;
     letter-spacing: 0.06em; text-transform: uppercase;
     color: #a1a1aa; text-decoration: none;
     border-radius: 999px !important;
@@ -200,10 +200,10 @@
   }
   .nav .nav-cta { display: none; }
   .nav-auth-btn {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 9px 16px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px;
     border-radius: 999px !important;
-    font-size: 11.5px; font-weight: 500;
+    font-size: 12px; font-weight: 500;
     letter-spacing: 0.06em; text-transform: uppercase;
     color: #e4e4e7;
     background: rgba(16, 18, 24, 0.88);
@@ -214,7 +214,7 @@
     transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   }
   .nav-auth-btn:hover { border-color: rgba(235, 208, 139, 0.48); background: rgba(28, 24, 28, 0.94); color: #ffffff; }
-  .nav-auth-ico { width: 13px; height: 13px; flex-shrink: 0; opacity: 0.9; }
+  .nav-auth-ico { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.9; }
   .nav-toggle {
     display: none;
     background: rgba(16, 18, 24, 0.86); border: 1px solid rgba(255,255,255,0.16); color: var(--text);
@@ -693,9 +693,9 @@
   /* ===== Hero v2 (Centered editorial intro matching Adaption rhythm) ===== */
   .moon { display:none !important; }
   .hero.hero2 {
-    display: flex !important; flex-direction: column; align-items: center; justify-content: flex-start;
+    display: flex !important; flex-direction: column; align-items: center; justify-content: space-between;
     text-align: center; max-width: none; width: 100%; margin: 0;
-    min-height: calc(100vh - 80px); padding: clamp(54px, 8vh, 88px) 24px 0;
+    min-height: calc(100vh - 82px); padding: clamp(64px, 10vh, 108px) 24px 0;
   }
   .hero2 .h2-center { max-width: 760px; width: 100%; margin: 0 auto; }
   .hero2 h1 {
@@ -723,25 +723,19 @@
   }
   .btn-pill-outline:hover { background: rgba(255,255,255,0.09) !important; border-color: rgba(255,255,255,0.48) !important; transform: translateY(-1px); }
   .hero2 .h2-dome-wrap {
-    margin: 44px auto 0; max-width: 680px; width: 100%;
+    margin: 48px auto 0; max-width: 680px; width: 100%;
     display: flex; flex-direction: column; align-items: center;
   }
   .h2-dome {
-    position: relative; width: min(560px, 90vw); height: 250px; overflow: hidden;
+    position: relative; width: min(520px, 88vw); height: 190px; overflow: hidden;
     border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-    border-top: 1px solid rgba(235, 208, 139, 0.34);
-    box-shadow: 0 -22px 64px rgba(189, 88, 41, 0.16), 0 -4px 18px rgba(235, 208, 139, 0.14);
-    background: radial-gradient(ellipse 80% 90% at 50% 80%, rgba(94, 24, 36, 0.36), #000000 80%);
-  }
-  .h2-dome .tb-photo {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-    filter: brightness(1.04) contrast(1.12);
-    -webkit-mask-image: radial-gradient(ellipse 76% 84% at 50% 58%, #000 42%, transparent 94%);
-    mask-image: radial-gradient(ellipse 76% 84% at 50% 58%, #000 42%, transparent 94%);
+    border-top: 1px solid rgba(186, 230, 253, 0.34);
+    box-shadow: 0 -20px 64px rgba(148, 163, 184, 0.16), 0 -4px 20px rgba(186, 230, 253, 0.14);
+    background: radial-gradient(ellipse 80% 95% at 46% 32%, rgba(71, 85, 105, 0.55) 0%, rgba(28, 34, 48, 0.85) 38%, rgba(8, 10, 15, 0.98) 76%, #000000 100%);
   }
   .h2-dome .tb-vignette {
     position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, transparent 18%, rgba(0,0,0,0.4) 72%, #000000 100%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 24%, rgba(0,0,0,0.45) 72%, #000000 100%);
   }
   .nav a { white-space: nowrap; flex-shrink: 0; }
   .h2-card .ok { color:#86a98f !important; } .h2-card .wa { color:#c2a66b !important; }
@@ -1200,7 +1194,7 @@
   body.authed[data-tab="r3"] .r2-panel { display: none !important; }
   .nav-tab {
     display: none; background: rgba(255,255,255,0.03); border: 0; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-    color: #a1a1aa; font-size: 11.5px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; padding: 7px 14px;
+    color: #a1a1aa; font-size: 12px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; padding: 9px 18px;
     transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
   }
   body.authed .nav-tab { display: inline-flex; }
@@ -1314,10 +1308,8 @@
     </div>
     <div class="h2-dome-wrap" aria-hidden="true">
       <div class="h2-dome">
-        <img class="tb-photo" id="tbPhoto" src="/torn-bricks.jpg" alt="" />
         <div class="tb-vignette" aria-hidden="true"></div>
       </div>
-      <div class="tb-caption">Peel back vague requests. Lock the solid scope underneath.</div>
     </div>
   </header>
 
