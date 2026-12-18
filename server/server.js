@@ -12,9 +12,10 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spanLockGate } from '../lib/spanlock.js';
-import { deterministicAudit, PILLARS } from '../lib/audit.js';
+import { deterministicAudit, extractTimelineConstraintsFallback, PILLARS } from '../lib/audit.js';
 import { maskPII } from '../lib/pii.js';
-import { llmAudit } from '../lib/llm.js';
+import { llmAudit, callLLMText, callLLMStream, enforceConfirmedGuardrail } from '../lib/llm.js';
+import { extractTextFromFile } from '../lib/extract.js';
 import { scanPatterns, AMBIGUITY_CLASSES } from '../lib/patterns.js';
 import { runBenchmark, runCodeMixBenchmark } from '../lib/benchmark.js';
 import { mergeThread, scanContradictions } from '../lib/threads.js';
@@ -54,6 +55,8 @@ const MIME = {
 
 function llmConfigs() {
   const rawPool = [
+    ...(process.env.ADAPTION_API_KEYS || '').split(','),
+    process.env.ADAPTION_API_KEY,
     process.env.BRIEFREADY_LLM_KEY,
     process.env.OPENAI_API_KEY,
     ...(process.env.GROQ_API_KEYS || '').split(','),
@@ -61,18 +64,57 @@ function llmConfigs() {
     process.env.GROQ_API_KEY_2,
   ].map((s) => (s || '').trim()).filter(Boolean);
   const uniqueKeys = [...new Set(rawPool)];
-  return uniqueKeys.map((apiKey) => {
+  const primaryAdaptionModel = (process.env.ADAPTION_MODEL || 'qwen4-35b-a3b').trim();
+  const fallbackAdaptionModels = (process.env.ADAPTION_FALLBACK_MODELS ?? 'deepseek-v4.1-flash-1017,nemotron-SEA-LION-v4.8-120b-a12b')
+    .split(',')
+    .map((m) => m.trim())
+    .filter((m) => m && m !== primaryAdaptionModel);
+  const configs = [];
+  for (const apiKey of uniqueKeys) {
+    const isAdaption = apiKey.startsWith('pt_');
     const isGroq = apiKey.startsWith('gsk_');
-    return {
-      apiKey,
-      provider: isGroq ? 'groq' : 'openai',
-      baseUrl: process.env.BRIEFREADY_LLM_BASE || (isGroq ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1'),
-      model: process.env.BRIEFREADY_LLM_MODEL || (isGroq ? 'qwen/qwen3.8-27b' : 'gpt-4o-mini'),
-      timeoutMs: Number(process.env.BRIEFREADY_LLM_TIMEOUT_MS || 30000),
-    };
-  });
+    const timeoutMs = Number(process.env.BRIEFREADY_LLM_TIMEOUT_MS || 45000);
+    if (isAdaption) {
+      const baseUrl = process.env.ADAPTION_BASE_URL || 'https://api.prod.adaptionlabs.ai/api/v1';
+      for (const model of [primaryAdaptionModel, ...fallbackAdaptionModels]) {
+        configs.push({ apiKey, provider: 'adaption', apiStyle: 'responses', baseUrl, model, timeoutMs });
+      }
+    } else {
+      configs.push({
+        apiKey,
+        provider: isGroq ? 'groq' : 'openai',
+        apiStyle: 'chat',
+        baseUrl: process.env.BRIEFREADY_LLM_BASE || (isGroq ? 'https://api.groq.com/openai/v1' : 'https://api.openai.com/v1'),
+        model: process.env.BRIEFREADY_LLM_MODEL || (isGroq ? 'qwen/qwen3.8-27b' : 'gpt-4o-mini'),
+        timeoutMs,
+      });
+    }
+  }
+  return configs;
 }
 function llmConfig() { return llmConfigs()[0] || null; }
+
+function startSSE(res) {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+}
+
+function sendSSE(res, event, data) {
+  if (res.writableEnded || res.destroyed) return;
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function wantsStream(req, body, url) {
+  return (
+    url?.searchParams?.get('stream') === '1' ||
+    body?.stream === true ||
+    String(req.headers?.accept || '').includes('text/event-stream')
+  );
+}
 
 function json(res, code, body) {
   const payload = JSON.stringify(body);
@@ -102,19 +144,8 @@ async function readBody(req, limitBytes = 200_000) {
   });
 }
 
-async function handleAudit(req, res) {
-  let body;
-  try {
-    body = JSON.parse(await readBody(req));
-  } catch {
-    return json(res, 400, { error: 'invalid JSON body' });
-  }
-  const text = String(body.text ?? '');
-  if (!text.trim()) return json(res, 400, { error: 'text is required' });
-  if (text.length > MAX_INPUT) {
-    return json(res, 413, { error: `text exceeds ${MAX_INPUT} char limit` });
-  }
-
+async function runAuditPipeline(text, useLlm = true, onProgress = null) {
+  onProgress?.({ stage: 'pii', label: 'Masking PII locally…' });
   const masked = maskPII(text);
   const pii_masked = masked !== text;
 
@@ -122,12 +153,16 @@ async function handleAudit(req, res) {
   let items = null;
   let mode = 'deterministic-fallback';
   let llm_error = null;
+  let provider = null;
+  let model = null;
   const cfgs = llmConfigs();
-  if (cfgs.length && body.use_llm !== false) {
+  if (cfgs.length && useLlm !== false) {
     for (const cfg of cfgs) {
       try {
-        items = await llmAudit(masked, cfg);
+        items = await llmAudit(masked, cfg, (ev) => onProgress?.({ ...ev, provider: cfg.provider, model: cfg.model }));
         mode = 'llm-adversarial';
+        provider = cfg.provider;
+        model = cfg.model;
         llm_error = null;
         break;
       } catch (err) {
@@ -137,17 +172,20 @@ async function handleAudit(req, res) {
     }
   }
   if (!items) {
+    onProgress?.({ stage: 'extractor', provider: 'deterministic' });
     const det = deterministicAudit(masked);
     items = det.items;
   }
 
-  // Round 2: curated ambiguity pattern library — deterministic backstop
-  // for the Two-Builder Test, merged in before the Span-Lock Gate.
+  onProgress?.({ stage: 'spanlock', label: 'Verifying Span-Lock verbatim quotes…' });
+  // Deterministic Two-Builder ambiguity pattern library + explicit date/duration/budget backstop merged before Span-Lock Gate.
   const patternFindings = scanPatterns(masked);
-  items = [...items, ...patternFindings];
+  const explicitConstraints = extractTimelineConstraintsFallback(masked).filter((it) => it.status === 'Confirmed');
+  items = [...items, ...patternFindings, ...explicitConstraints];
 
   // Stage 3: Span-Lock Gate — deterministic, cannot be bypassed.
-  const rawLocked = spanLockGate(masked, items);
+  // Stage 3b: Zero-Guessing Gate — blocks vague qualifiers & ungrounded Timeline & Constraints from Confirmed.
+  const rawLocked = enforceConfirmedGuardrail(spanLockGate(masked, items));
 
   // Deduplicate findings by (status, pillar, quote) including substring overlap (e.g. "ASAP" vs "done ASAP").
   const score = (x) => (x.option_a && x.option_b ? 2 : 0) + (x.note ? 1 : 0);
@@ -167,30 +205,34 @@ async function handleAudit(req, res) {
     }
   }
 
-  // Resolve cross-status conflicts on identical spans: if a phrase is flagged Unclear, do not also list it Confirmed.
-  const unclearQuotes = new Set(
-    deduped
-      .filter((it) => it.status === 'Unclear' && it.source_quote)
-      .map((it) => String(it.source_quote).trim().toLowerCase())
-  );
+  // Resolve cross-status conflicts (exact or substring overlap): if a span is flagged Unclear, do not also list it Confirmed.
+  const unclearQuotes = deduped
+    .filter((it) => it.status === 'Unclear' && it.source_quote)
+    .map((it) => String(it.source_quote).trim().toLowerCase());
   const resolved = deduped.filter((it) => {
     if (it.status !== 'Confirmed') return true;
     const q = String(it.source_quote || '').trim().toLowerCase();
-    return !q || !unclearQuotes.has(q);
+    if (!q) return true;
+    return !unclearQuotes.some((uq) => q === uq || q.includes(uq) || uq.includes(q));
   });
 
-  // A pillar is Missing iff it has NEITHER Confirmed NOR Unclear findings.
-  const coveredPillars = new Set(
+  // Any pillar with 0 Confirmed findings automatically emits a Missing blocker (so ambiguous-only pillars don't hide gaps).
+  const confirmedPillarSet = new Set(
     resolved
-      .filter((it) => it.status === 'Confirmed' || it.status === 'Unclear')
+      .filter((it) => it.status === 'Confirmed' && it.span_locked !== false)
       .map((it) => it.pillar)
   );
-  const missingPillars = PILLARS.filter((p) => !coveredPillars.has(p));
+  const missingPillars = PILLARS.filter((p) => !confirmedPillarSet.has(p));
 
-  const locked = resolved.filter(
-    (it) => it.status !== 'Missing' || !coveredPillars.has(it.pillar)
-  );
-  // Ensure every unstated pillar is represented in the Missing column (in both LLM and deterministic modes).
+  const seenMissingPillars = new Set();
+  const locked = resolved.filter((it) => {
+    if (it.status !== 'Missing') return true;
+    if (confirmedPillarSet.has(it.pillar) || !PILLARS.includes(it.pillar)) return false;
+    if (seenMissingPillars.has(it.pillar)) return false;
+    seenMissingPillars.add(it.pillar);
+    return true;
+  });
+  // Ensure every pillar without Confirmed items is represented in the Missing column (in both LLM and deterministic modes).
   const existingMissing = new Set(locked.filter((it) => it.status === 'Missing').map((it) => it.pillar));
   for (const p of missingPillars) {
     if (!existingMissing.has(p)) {
@@ -244,8 +286,10 @@ async function handleAudit(req, res) {
     }
   }
 
-  json(res, 200, {
+  return {
     mode,
+    provider,
+    model,
     llm_error,
     pii_masked,
     masked_text: masked,
@@ -258,17 +302,234 @@ async function handleAudit(req, res) {
     input_chars: text.length,
     pattern_classes: AMBIGUITY_CLASSES.length,
     pattern_hits: patternFindings.length,
+  };
+}
+
+async function readJsonObject(req, res, { allowEmpty = false, limitBytes = 200_000 } = {}) {
+  let raw;
+  try {
+    raw = await readBody(req, limitBytes);
+  } catch (err) {
+    const isTooLarge = String(err?.message || '').includes('too large');
+    json(res, isTooLarge ? 413 : 400, { error: isTooLarge ? 'payload too large' : 'request read error' });
+    return null;
+  }
+  if (!raw.trim() && allowEmpty) return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    json(res, 400, { error: 'invalid JSON body' });
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    json(res, 400, { error: 'JSON object body required' });
+    return null;
+  }
+  return parsed;
+}
+
+function nonNegNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+async function handleAudit(req, res, url) {
+  const body = await readJsonObject(req, res);
+  if (!body) return;
+  const text = String(body.text ?? '');
+  if (!text.trim()) return json(res, 400, { error: 'text is required' });
+  if (text.length > MAX_INPUT) {
+    return json(res, 413, { error: `text exceeds ${MAX_INPUT} char limit` });
+  }
+  const stream = wantsStream(req, body, url);
+  if (!stream) {
+    const auditResult = await runAuditPipeline(text, body.use_llm !== false);
+    return json(res, 200, auditResult);
+  }
+  startSSE(res);
+  try {
+    const auditResult = await runAuditPipeline(text, body.use_llm !== false, (ev) => sendSSE(res, 'stage', ev));
+    sendSSE(res, 'done', auditResult);
+  } catch (err) {
+    sendSSE(res, 'error', { error: String(err.message || err) });
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
+}
+
+const VIZ_AGENT_SYSTEM = `You are BriefReady's Project Scope Agent.
+Write a crisp structured project assessment for a freelancer/agency lead:
+- Verified Deliverables (verbatim quotes),
+- Option A/B Ambiguities to clarify, and
+- Critical Missing Blockers before kickoff.
+RULES:
+- Cite ONLY confirmed quotes, Option A/B ambiguities, and missing pillars present in the provided AUDIT JSON.
+- Never invent features, timelines, or quotes not present in AUDIT JSON.
+- Keep formatting clean and readable (plain short lines or simple bullets).`;
+
+const VIZ_TASK_SYSTEM = `You are BriefReady's Task Agent.
+Execute the user's exact request (e.g. list blockers, draft client email, analyze timeline/risk, compare Option A vs B) cleanly and concisely.
+RULES:
+- Ground every claim strictly in the provided SPAN-LOCK AUDIT JSON (and brief excerpt if included).
+- Use concise bullet points or ready-to-send text. Never invent requirements or quotes not present in AUDIT JSON.`;
+
+const VIZ_CHAT_SYSTEM = `You are BriefReady's friendly workspace assistant.
+Reply concisely in 1-2 sentences. If the user greets you or asks generally what you do, explain cleanly that you can classify and audit client briefs across 5 delivery pillars, run task-based scope checks, or draft client follow-up questions. Do not invent or fabricate any client project data.`;
+
+function classifyVizIntent(prompt, { hasExistingAudit = false, hasBriefText = false } = {}) {
+  const p = String(prompt || '').trim();
+  const lower = p.toLowerCase();
+  if (!hasBriefText && !hasExistingAudit && p.length < 90) {
+    if (/^(hi|hello|hey|yo|hiya|good\s*(morning|afternoon|evening)|thanks?|thank you|ok|okay|cool|nice|sup|what'?s up)[!.,\s]*$/i.test(lower)) {
+      return 'chat';
+    }
+    if (/^(how are you|who are you|what can you do|what do you do|help|introduce yourself)\??$/i.test(lower)) {
+      return 'chat';
+    }
+  }
+  if (!hasBriefText && !p && !hasExistingAudit) return 'chat';
+  if (/\b(need a|build|website|web app|mobile app|portal|dashboard|platform|bakery|tiffin|ecommerce|shop|pages|features|budget|deadline)\b/i.test(lower) && !hasExistingAudit && (hasBriefText || p.length >= 45)) {
+    return 'project';
+  }
+  if (hasExistingAudit) {
+    if (/^(hi|hello|hey|thanks?|thank you)[!.,\s]*$/i.test(lower)) return 'chat';
+    return 'task';
+  }
+  if (/^(what|which|why|how|who|when|can you|could you|does|is this|list|show|draft|write|summarize|explain|check|compare|find|tell|give)\b/i.test(lower) || (p.includes('?') && p.length < 150)) {
+    return hasBriefText ? 'task' : 'chat';
+  }
+  return 'project';
+}
+
+function buildVizSummaryPrompt(prompt, auditResult, briefExcerpt = '') {
+  const excerptBlock = briefExcerpt ? `\n\nMASKED CLIENT BRIEF EXCERPT:\n${briefExcerpt.slice(0, 2000)}` : '';
+  return `USER QUESTION / REQUEST: ${prompt}${excerptBlock}\n\nSPAN-LOCK AUDIT JSON:\n${JSON.stringify({
+    readiness_pct: auditResult.readiness_pct,
+    missing_pillars: auditResult.missing_pillars,
+    items: (auditResult.items || []).map((i) => ({
+      pillar: i.pillar,
+      status: i.status,
+      source_quote: i.source_quote,
+      option_a: i.option_a,
+      option_b: i.option_b,
+      note: i.note,
+    })),
+    questions: (auditResult.questions || []).slice(0, 8),
+  })}`;
+}
+
+function deterministicVizFallback(auditResult, intent = 'project') {
+  if (intent === 'chat') {
+    return 'Hi! Paste a client brief or attach a file for a full 5-pillar Project audit, or ask a focused Task like "list missing blockers" or "draft client questions".';
+  }
+  const items = auditResult?.items || [];
+  const confirmed = items.filter((i) => i.status === 'Confirmed');
+  const unclear = items.filter((i) => i.status === 'Unclear');
+  const missing = auditResult?.missing_pillars || [];
+  if (intent === 'task') {
+    const qLines = (auditResult?.questions || []).slice(0, 3).map((q, idx) => `${idx + 1}. [${q.rank}] ${q.pillar}: ${q.question}`).join('\n');
+    return `Task summary (${auditResult?.readiness_pct ?? 0}% readiness):\n• Locked claims: ${confirmed.length}\n• Ambiguous items: ${unclear.length}\n• Missing blockers: ${missing.join(', ') || 'None'}\n${qLines ? `\nTop follow-up actions:\n${qLines}` : ''}`;
+  }
+  return `Project scope audit (${auditResult?.readiness_pct ?? 0}% readiness): ${confirmed.length} verified verbatim claim(s), ${unclear.length} Option A/B ambiguities, and ${missing.length} missing blocker pillar(s) (${missing.join(', ') || 'none'}).`;
+}
+
+async function handleVisualize(req, res, url) {
+  const body = await readJsonObject(req, res);
+  if (!body) return;
+  const existingAudit = body.audit && Array.isArray(body.audit.items) ? body.audit : null;
+  const rawText = String(body.text ?? body.brief_text ?? '');
+  const rawPrompt = String(body.prompt ?? '');
+  const prompt = maskPII(rawPrompt || 'Visualize 5-pillar gaps & locked scope.');
+  const requestedIntent = ['chat', 'task', 'project'].includes(body.intent) ? body.intent : null;
+  const intent = requestedIntent || classifyVizIntent(prompt, {
+    hasExistingAudit: !!existingAudit,
+    hasBriefText: !!rawText.trim() && rawText.trim() !== prompt.trim(),
   });
+  const text = rawText.trim() ? rawText : (intent === 'project' && rawPrompt.trim() ? rawPrompt : '');
+
+  if (intent !== 'chat' && !existingAudit && !text.trim()) {
+    return json(res, 400, { error: 'text or audit is required' });
+  }
+  if (text.length > MAX_INPUT) {
+    return json(res, 413, { error: `text exceeds ${MAX_INPUT} char limit` });
+  }
+
+  const stream = wantsStream(req, body, url);
+  const cfgs = llmConfigs();
+  const maskedExcerpt = text ? maskPII(text) : '';
+  const systemPrompt = intent === 'chat' ? VIZ_CHAT_SYSTEM : intent === 'task' ? VIZ_TASK_SYSTEM : VIZ_AGENT_SYSTEM;
+  const makePromptPayload = (auditResult) =>
+    intent === 'chat' ? `USER MESSAGE: ${prompt}` : buildVizSummaryPrompt(prompt, auditResult, maskedExcerpt);
+
+  if (!stream) {
+    const auditResult = intent === 'chat' ? null : (existingAudit || (await runAuditPipeline(text, body.use_llm !== false)));
+    let agent_reply = null;
+    if (cfgs.length && body.use_llm !== false) {
+      const userContent = makePromptPayload(auditResult);
+      for (const cfg of cfgs) {
+        try {
+          agent_reply = String(await callLLMText(systemPrompt, userContent, cfg)).trim();
+          break;
+        } catch {
+          agent_reply = null;
+        }
+      }
+    }
+    if (!agent_reply) agent_reply = deterministicVizFallback(auditResult, intent);
+    return json(res, 200, { ...(auditResult || { ok: true, mode: cfgs.length && body.use_llm !== false ? 'llm-adversarial' : 'deterministic', model: cfgs[0]?.model || null }), intent, qa_mode: !!existingAudit, agent_reply });
+  }
+
+  startSSE(res);
+  try {
+    let auditResult = null;
+    if (intent !== 'chat') {
+      auditResult = existingAudit
+        ? (sendSSE(res, 'stage', { stage: 'spanlock', label: 'Grounded on loaded Scope Record…' }), existingAudit)
+        : await runAuditPipeline(text, body.use_llm !== false, (ev) => sendSSE(res, 'stage', ev));
+      sendSSE(res, 'audit', { ...auditResult, intent, qa_mode: !!existingAudit });
+    }
+
+    let agent_reply = '';
+    if (cfgs.length && body.use_llm !== false) {
+      sendSSE(res, 'stage', { stage: 'streaming', provider: cfgs[0].provider, model: cfgs[0].model, intent });
+      const userContent = makePromptPayload(auditResult);
+      for (const cfg of cfgs) {
+        let streamedText = '';
+        try {
+          const full = await callLLMStream(systemPrompt, userContent, cfg, (ev) => {
+            if (ev.type === 'reasoning') {
+              sendSSE(res, 'stage', { stage: 'reasoning', provider: cfg.provider, model: cfg.model });
+            } else if (ev.type === 'text' && ev.delta) {
+              streamedText += ev.delta;
+              sendSSE(res, 'delta', { delta: ev.delta });
+            }
+          });
+          agent_reply = String(streamedText || full).trim();
+          break;
+        } catch {
+          agent_reply = '';
+        }
+      }
+    }
+    if (!agent_reply) {
+      agent_reply = deterministicVizFallback(auditResult, intent);
+      sendSSE(res, 'delta', { delta: agent_reply });
+    }
+    const baseOut = auditResult || { ok: true, mode: cfgs.length && body.use_llm !== false ? 'llm-adversarial' : 'deterministic', model: cfgs[0]?.model || null };
+    sendSSE(res, 'done', { ...baseOut, intent, qa_mode: !!existingAudit, agent_reply });
+  } catch (err) {
+    sendSSE(res, 'error', { error: String(err.message || err) });
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
 }
 
 /** Round 3: multi-thread ingestion — merge a message thread, audit the merge,
  *  and report cross-message contradictions (e.g. two different deadlines). */
 async function handleAuditThread(req, res) {
-  const body = await readBody(req);
-  let payload;
-  try { payload = JSON.parse(body || '{}'); } catch {
-    return json(res, 400, { error: 'invalid JSON body' });
-  }
+  const payload = await readJsonObject(req, res, { allowEmpty: true });
+  if (!payload) return;
   const messages = Array.isArray(payload.messages) ? payload.messages : [];
   if (messages.length === 0) return json(res, 400, { error: 'messages[] required' });
   const { merged, message_count, spans } = mergeThread(messages);
@@ -293,12 +554,8 @@ async function handleAuditThread(req, res) {
 }
 
 async function handleScopeGuard(req, res) {
-  let body;
-  try {
-    body = JSON.parse(await readBody(req));
-  } catch {
-    return json(res, 400, { error: 'invalid JSON body' });
-  }
+  const body = await readJsonObject(req, res);
+  if (!body) return;
   const followup_text = String(body.followup_text ?? '');
   if (!followup_text.trim()) return json(res, 400, { error: 'followup_text is required' });
   if (followup_text.length > MAX_INPUT) {
@@ -307,8 +564,8 @@ async function handleScopeGuard(req, res) {
   const result = await evaluateScopeGuard({
     locked_clauses: Array.isArray(body.locked_clauses) ? body.locked_clauses : [],
     followup_text,
-    rate_per_hour: Number(body.rate_per_hour || 0),
-    estimated_hours: Number(body.estimated_hours || 0),
+    rate_per_hour: nonNegNum(body.rate_per_hour),
+    estimated_hours: nonNegNum(body.estimated_hours),
     use_llm: body.use_llm === true,
     llm_configs: llmConfigs(),
   });
@@ -316,23 +573,23 @@ async function handleScopeGuard(req, res) {
 }
 
 async function handleAuthSignup(req, res) {
-  let body;
-  try { body = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'invalid JSON body' }); }
-  const out = signupUser(body || {});
+  const body = await readJsonObject(req, res);
+  if (!body) return;
+  const out = signupUser(body);
   return json(res, out.status, out.ok ? { token: out.token, user: out.user } : { error: out.error });
 }
 
 async function handleAuthLogin(req, res) {
-  let body;
-  try { body = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'invalid JSON body' }); }
-  const out = loginUser(body || {});
+  const body = await readJsonObject(req, res);
+  if (!body) return;
+  const out = loginUser(body);
   return json(res, out.status, out.ok ? { token: out.token, user: out.user } : { error: out.error });
 }
 
 async function handleAuthGoogle(req, res) {
-  let body = {};
-  try { body = JSON.parse((await readBody(req)) || '{}'); } catch { return json(res, 400, { error: 'invalid JSON body' }); }
-  const out = googleLoginUser(body || {});
+  const body = await readJsonObject(req, res, { allowEmpty: true });
+  if (!body) return;
+  const out = googleLoginUser(body);
   return json(res, out.status, { token: out.token, user: out.user });
 }
 
@@ -383,10 +640,32 @@ async function serveStatic(req, res, urlPath) {
   }
 }
 
+async function handleExtract(req, res) {
+  const body = await readJsonObject(req, res, { limitBytes: 14_500_000 });
+  if (!body) return;
+  const filename = String(body.filename || '');
+  const mimeType = String(body.mime_type || '');
+  const b64 = String(body.content_base64 || '');
+  if (!b64) return json(res, 400, { error: 'content_base64 is required' });
+  let buffer;
+  try {
+    buffer = Buffer.from(b64, 'base64');
+  } catch {
+    return json(res, 400, { error: 'invalid base64 payload' });
+  }
+  if (buffer.length > 10 * 1024 * 1024) {
+    return json(res, 413, { error: 'file exceeds 10 MB limit' });
+  }
+  const out = extractTextFromFile({ filename, mimeType, buffer });
+  return json(res, out.ok ? 200 : 415, out);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   try {
-    if (req.method === 'POST' && url.pathname === '/api/audit') return await handleAudit(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/extract') return await handleExtract(req, res);
+    if (req.method === 'POST' && url.pathname === '/api/audit') return await handleAudit(req, res, url);
+    if (req.method === 'POST' && url.pathname === '/api/visualize') return await handleVisualize(req, res, url);
     if (req.method === 'GET' && url.pathname === '/api/benchmark') {
       return json(res, 200, { ...runBenchmark(), codemix: runCodeMixBenchmark() });
     }
@@ -409,7 +688,14 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, TERMS_DATA);
     }
     if (req.method === 'GET' && url.pathname === '/api/health') {
-      return json(res, 200, { ok: true, llm_configured: !!llmConfig(), pillars: PILLARS });
+      const cfg = llmConfig();
+      return json(res, 200, {
+        ok: true,
+        llm_configured: !!cfg,
+        provider: cfg?.provider || 'deterministic',
+        model: cfg?.model || null,
+        pillars: PILLARS,
+      });
     }
     if (req.method === 'GET') return await serveStatic(req, res, url.pathname);
     res.writeHead(405); res.end('method not allowed');

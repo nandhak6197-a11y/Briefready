@@ -19,6 +19,8 @@ test('Not covered follow-up computes exact rate x hours change order and quote b
   assert.equal(res.verdict, 'Not covered');
   assert.ok(res.change_order_reply.includes('5000'));
   assert.ok(res.quote_buffer.items.some((i) => i.factor.includes('Hidden technical dependency')));
+  assert.ok(res.quote_buffer.risk_score >= 30);
+  assert.notEqual(res.quote_buffer.risk_level, 'low');
 });
 
 test('Covered follow-up cites matching locked clause verbatim', async () => {
@@ -59,4 +61,17 @@ test('PII in follow-up message is masked before processing', async () => {
   });
   assert.equal(res.pii_masked, true);
   assert.ok(res.masked_followup.includes('[EMAIL]'));
+});
+
+test('Major scope creep (GPS + wallet + 4-day deadline + 12h) produces high risk buffer', async () => {
+  const res = await evaluateScopeGuard({
+    locked_clauses: LOCKED,
+    followup_text: 'Add live GPS tracking and a subscription wallet, launch on a 4-day deadline.',
+    rate_per_hour: 1200,
+    estimated_hours: 12,
+    use_llm: false,
+  });
+  assert.equal(res.verdict, 'Not covered');
+  assert.ok(res.quote_buffer.risk_score >= 60, `Expected high score, got ${res.quote_buffer.risk_score}`);
+  assert.equal(res.quote_buffer.risk_level, 'high');
 });
