@@ -4,6 +4,7 @@ Final Round 3 working product for the **BriefReady Project Brief Review** track 
 
 - **Source Repository:** https://github.com/nandhak6197-a11y/Briefready (`main` branch)
 - **Live / Demo Host:** https://briefready-old8.onrender.com/ (or local `http://localhost:4700`)
+- **80-Second Product Walkthrough Video:** https://briefready-old8.onrender.com/#demo ([direct MP4 stream](https://briefready-old8.onrender.com/demo-walkthrough.mp4) · `public/demo-walkthrough.mp4`)
 - **Team & Contributor:** `BriefReady` · **Sole Contributor:** Nandha K (`nandhak123456789@gmail.com`)
 
 ---
@@ -46,7 +47,7 @@ If multiple keys or fallback models are configured (`ADAPTION_FALLBACK_MODELS`, 
 
 ## End-to-End Product Workflow
 
-1. **Landing Showcase (`/`):** Interactive Live Brief Review stepper (`#how`), End-to-End Workflow (`#pipeline`), trust summary (`#why`), and Light/Dark theme switch.
+1. **Landing Showcase (`/`):** Interactive Live Brief Review stepper (`#how`), **80-second Product Walkthrough player (`#demo`)** with chapter jump pills (`Hero & Auth`, `Brief Audit`, `Visualize & Resizer`, `Scope Guard`, `Open-World Tanglish`, `Scope Record`), End-to-End Workflow (`#pipeline`), trust summary (`#why`), and Light/Dark theme switch.
 2. **Demo & Account Auth (`/login`, `/signup`):** One-click Demo Autofill (`demo@briefready.app` / `BriefReady@2026`), HMAC-signed session tokens (`lib/auth.js`), and a personalized welcome screen (`#welcomeSplash`).
 3. **Brief Audit Workspace:** Paste raw WhatsApp/email text -> local PII guard masks `[EMAIL]`, `[PHONE]`, `[URL]`, and context-anchored `[NAME]` (preserving explicit dates) -> SSE pipeline runs `PII Guard -> Extractor -> Two-Builder Skeptic -> Span-Lock Gate -> Zero-Guessing Gate` -> inspect 3-column findings (auto-scrolled into view), hover quotes in Source Spotlight, edit Draft Brief, copy/export Client Questions.
 4. **Visualize Agent Workspace:** Conversational + brief-auditing assistant with internal 3-way intent routing (`chat` | `task` | `project`), 5-layer live-video cube status indicator, formatted Markdown streaming, OG-colored attachment chips with real `POST /api/extract` parsing (PDF/DOCX/TXT/MD/CSV/JSON), sticky **Live Scope Canvas** (readiness donut, 5-pillar bars, 3-column Scope Map), **`Auto | Wide | Hide`** controls (with smooth left-to-right hide), and a **draggable split resizer** (`#vizSplitResizer`, `localStorage`-persisted, double-click reset, keyboard arrow support).

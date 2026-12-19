@@ -1768,7 +1768,7 @@
   }
   /* ===== View segregation: Intro (logged out) vs App (logged in) ===== */
   body:not(.authed) #workspace { display: none !important; }
-  body.authed #top, body.authed .intro-video-band, body.authed #how, body.authed #pipeline, body.authed #why, body.authed #about { display: none !important; }
+  body.authed #top, body.authed .intro-video-band, body.authed #how, body.authed #demo, body.authed #pipeline, body.authed #why, body.authed #about { display: none !important; }
   body.authed .nav a[data-nav], body.authed .nav-cta { display: none !important; }
   body.client-signoff .app,
   body.client-signoff #topBanner,
@@ -3688,6 +3688,112 @@
     border: 1px solid rgba(255, 255, 255, 0.09);
     box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.38), inset 0 -1px 0 rgba(255, 255, 255, 0.10);
   }
+
+  /* ===== Product Walkthrough Video Section (#demo) & Workspace Demo Modal ===== */
+  .demo-wrap {
+    max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px;
+  }
+  .demo-head {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+    max-width: 720px; margin: 0 auto;
+  }
+  .demo-head h2 {
+    margin: 0; font-size: clamp(28px, 3.6vw, 40px); font-weight: 400;
+    letter-spacing: -0.028em; line-height: 1.12; color: var(--text-primary);
+  }
+  .demo-head p {
+    margin: 0; font-size: 15px; line-height: 1.6; color: var(--text-secondary);
+  }
+  .demo-stage-card {
+    background: var(--bg-shell);
+    border: 1px solid var(--border-subtle);
+    border-radius: 22px;
+    padding: 14px;
+    box-shadow: var(--shadow-shell);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .demo-video-frame {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    border-radius: 14px; overflow: hidden;
+    background: #0b0c10;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 14px 36px -14px rgba(15, 23, 42, 0.28);
+  }
+  .demo-video {
+    display: block; width: 100%; height: 100%; object-fit: contain; background: #0b0c10;
+  }
+  .demo-chapters {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    padding: 2px 4px 4px;
+  }
+  .demo-chap-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 13px; border-radius: 9999px; cursor: pointer;
+    font-size: 12.5px; font-weight: 500; font-family: inherit;
+    color: var(--text-secondary);
+    background: linear-gradient(180deg, #fafafb 0%, #efeff2 100%);
+    border: 1px solid rgba(15, 23, 42, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color var(--dur-fast) var(--ease-out-expo), color var(--dur-fast) var(--ease-out-expo), background var(--dur-fast) var(--ease-out-expo), transform var(--dur-fast) var(--ease-out-expo);
+  }
+  .demo-chap-btn:hover {
+    color: var(--text-primary); border-color: var(--border-strong); transform: translateY(-1px);
+  }
+  .demo-chap-btn.active {
+    color: var(--btn-primary-text);
+    background: var(--btn-primary-bg);
+    border-color: var(--btn-primary-bg);
+    box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+  }
+  .demo-chap-time {
+    font-family: var(--mono); font-size: 11px; opacity: 0.72;
+  }
+  [data-theme="dark"] .demo-chap-btn {
+    color: var(--text-secondary);
+    background: linear-gradient(180deg, #1b1d24 0%, #15171d 100%);
+    border-color: rgba(255, 255, 255, 0.10);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  [data-theme="dark"] .demo-chap-btn:hover {
+    color: var(--text-primary); border-color: rgba(255, 255, 255, 0.22);
+  }
+  [data-theme="dark"] .demo-chap-btn.active {
+    color: #09090b;
+    background: linear-gradient(180deg, #f8fafc 0%, #e4e7ee 100%);
+    border-color: rgba(255, 255, 255, 0.85);
+  }
+  .ws-footer-demo-btn {
+    border: 0; background: transparent; padding: 0; margin: 0; font: inherit;
+    color: var(--text-secondary); cursor: pointer; text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out-expo);
+  }
+  .ws-footer-demo-btn:hover { color: var(--text-primary); text-decoration: underline; }
+
+  .demo-modal-backdrop {
+    position: fixed; inset: 0; z-index: 260; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(8, 9, 12, 0.72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .demo-modal-backdrop.open { display: flex; }
+  .demo-modal-dialog {
+    width: min(980px, 100%); max-height: calc(100vh - 40px); overflow-y: auto;
+    background: var(--bg-shell); border: 1px solid var(--border-strong);
+    border-radius: 20px; padding: 16px;
+    box-shadow: 0 28px 70px -16px rgba(0, 0, 0, 0.55);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .demo-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .demo-modal-head h3 {
+    margin: 0; font-size: 15px; font-weight: 500; color: var(--text-primary);
+  }
+  .demo-modal-close {
+    width: 32px; height: 32px; border-radius: 9999px; cursor: pointer;
+    display: inline-grid; place-items: center; font-size: 16px; line-height: 1;
+    background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);
+  }
+  .demo-modal-close:hover { border-color: var(--border-strong); background: var(--bg-canvas); }
 </style>
 </head>
 <body>
@@ -3813,7 +3919,7 @@
       <p class="tagline">Paste any vague request from WhatsApp or email. BriefReady masks PII&nbsp;locally, locks verbatim quotes across five delivery pillars, and drafts Option&nbsp;A/B client questions.</p>
       <div class="hero-cta">
         <a class="btn btn-pill-solid" href="#workspace">Start auditing</a>
-        <a class="btn btn-pill-outline" href="#live-preview">Get a demo</a>
+        <a class="btn btn-pill-outline" href="#demo">Watch demo</a>
       </div>
       <p class="hero-note">1-click demo access &middot; Masks PII on your device &middot; Supports Hinglish/Tanglish</p>
     </div>
@@ -3904,6 +4010,30 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PRODUCT WALKTHROUGH VIDEO (#demo) ============ -->
+  <section class="section" id="demo" data-reveal>
+    <div class="demo-wrap">
+      <div class="demo-head">
+        <span class="how-eyebrow"><em>BriefReady</em> &rsaquo; Product Walkthrough</span>
+        <h2>See the full end-to-end flow in 80 seconds.</h2>
+        <p>Watch BriefReady mask PII locally, lock verbatim quotes across all five delivery pillars, resize the Live Scope Canvas, block mid-project scope creep, and generate a tamper-evident SHA-256 Scope Record.</p>
+      </div>
+      <div class="demo-stage-card">
+        <div class="demo-video-frame">
+          <video class="demo-video" id="demoVideo" src="/demo-walkthrough.mp4" poster="/demo-poster.jpg" controls playsinline preload="metadata"></video>
+        </div>
+        <div class="demo-chapters" id="demoChapters" role="group" aria-label="Demo video chapters">
+          <button type="button" class="demo-chap-btn active" data-seek="0"><span class="demo-chap-time">0:00</span>Hero &amp; Auth</button>
+          <button type="button" class="demo-chap-btn" data-seek="16"><span class="demo-chap-time">0:16</span>Brief Audit</button>
+          <button type="button" class="demo-chap-btn" data-seek="31"><span class="demo-chap-time">0:31</span>Visualize &amp; Resizer</button>
+          <button type="button" class="demo-chap-btn" data-seek="51"><span class="demo-chap-time">0:51</span>Scope Guard</button>
+          <button type="button" class="demo-chap-btn" data-seek="59"><span class="demo-chap-time">0:59</span>Open-World Tanglish</button>
+          <button type="button" class="demo-chap-btn" data-seek="70"><span class="demo-chap-time">1:10</span>Scope Record</button>
         </div>
       </div>
     </div>
@@ -4358,6 +4488,8 @@
           <span aria-hidden="true">&middot;</span>
           <span>Client-Side PII Masking</span>
           <span aria-hidden="true">&middot;</span>
+          <button type="button" class="ws-footer-demo-btn" id="wsOpenDemoBtn">Watch walkthrough</button>
+          <span aria-hidden="true">&middot;</span>
           <a href="/api/health" target="_blank" rel="noopener">Engine Health</a>
         </div>
       </div>
@@ -4394,6 +4526,7 @@
           <h3>Workflow</h3>
           <a href="#top">Home</a>
           <a href="#how">Live Brief Review</a>
+          <a href="#demo">Product Walkthrough</a>
           <a href="#pipeline">End-to-End Workflow</a>
           <a href="#why">Why BriefReady</a>
         </div>
@@ -4427,6 +4560,26 @@
 
 <button class="back-top" id="backTop" aria-label="Scroll to top">↑</button>
 <div class="toast" id="toast" role="status"></div>
+
+<div class="demo-modal-backdrop" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+  <div class="demo-modal-dialog">
+    <div class="demo-modal-head">
+      <h3 id="demoModalTitle">BriefReady &mdash; 80-Second Product Walkthrough</h3>
+      <button type="button" class="demo-modal-close" id="demoModalClose" aria-label="Close walkthrough">&times;</button>
+    </div>
+    <div class="demo-video-frame">
+      <video class="demo-video" id="demoModalVideo" data-src="/demo-walkthrough.mp4" poster="/demo-poster.jpg" controls playsinline preload="none"></video>
+    </div>
+    <div class="demo-chapters" id="demoModalChapters" role="group" aria-label="Modal walkthrough chapters">
+      <button type="button" class="demo-chap-btn active" data-seek="0"><span class="demo-chap-time">0:00</span>Hero &amp; Auth</button>
+      <button type="button" class="demo-chap-btn" data-seek="16"><span class="demo-chap-time">0:16</span>Brief Audit</button>
+      <button type="button" class="demo-chap-btn" data-seek="31"><span class="demo-chap-time">0:31</span>Visualize &amp; Resizer</button>
+      <button type="button" class="demo-chap-btn" data-seek="51"><span class="demo-chap-time">0:51</span>Scope Guard</button>
+      <button type="button" class="demo-chap-btn" data-seek="59"><span class="demo-chap-time">0:59</span>Open-World Tanglish</button>
+      <button type="button" class="demo-chap-btn" data-seek="70"><span class="demo-chap-time">1:10</span>Scope Record</button>
+    </div>
+  </div>
+</div>
 
 <script>
 /* ============ HELPERS ============ */
@@ -7277,6 +7430,59 @@ $('run').addEventListener('click', async () => {
     });
   }
   renderHistoryTray();
+
+  function wireDemoPlayer(videoEl, chaptersEl) {
+    if (!videoEl || !chaptersEl) return;
+    const btns = Array.from(chaptersEl.querySelectorAll('.demo-chap-btn[data-seek]'));
+    const syncActive = () => {
+      const t = videoEl.currentTime || 0;
+      let activeIdx = 0;
+      btns.forEach((b, idx) => {
+        if (t >= Number(b.dataset.seek || 0) - 0.25) activeIdx = idx;
+      });
+      btns.forEach((b, idx) => b.classList.toggle('active', idx === activeIdx));
+    };
+    chaptersEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.demo-chap-btn[data-seek]');
+      if (!btn) return;
+      const sec = Number(btn.dataset.seek || 0);
+      if (!videoEl.getAttribute('src') && videoEl.dataset.src) {
+        videoEl.src = videoEl.dataset.src;
+      }
+      const seekAndPlay = () => {
+        try { videoEl.currentTime = sec; } catch {}
+        videoEl.play().catch(() => {});
+        syncActive();
+      };
+      if (videoEl.readyState >= 1) seekAndPlay();
+      else videoEl.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+    });
+    videoEl.addEventListener('timeupdate', syncActive);
+  }
+  wireDemoPlayer($('demoVideo'), $('demoChapters'));
+  wireDemoPlayer($('demoModalVideo'), $('demoModalChapters'));
+
+  const demoModal = $('demoModal');
+  const demoModalVideo = $('demoModalVideo');
+  function closeDemoModal() {
+    if (!demoModal) return;
+    demoModal.classList.remove('open');
+    try { demoModalVideo?.pause(); } catch {}
+  }
+  $('wsOpenDemoBtn')?.addEventListener('click', () => {
+    if (!demoModal || !demoModalVideo) return;
+    if (!demoModalVideo.getAttribute('src') && demoModalVideo.dataset.src) {
+      demoModalVideo.src = demoModalVideo.dataset.src;
+    }
+    demoModal.classList.add('open');
+  });
+  $('demoModalClose')?.addEventListener('click', closeDemoModal);
+  demoModal?.addEventListener('click', (e) => {
+    if (e.target === demoModal) closeDemoModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && demoModal?.classList.contains('open')) closeDemoModal();
+  });
 })();
 </script>
 </body>
