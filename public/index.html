@@ -122,7 +122,7 @@
   [data-theme="dark"] *::-webkit-scrollbar-thumb { background: rgba(161, 161, 170, 0.24); }
   [data-theme="dark"] *::-webkit-scrollbar-thumb:hover { background: rgba(161, 161, 170, 0.45); }
   html { scroll-behavior: smooth; background: var(--bg-canvas); overflow-x: clip; }
-  section[id], [data-anchor-section], .panel[id], #vizShell { scroll-margin-top: 88px; }
+  section[id], [data-anchor-section], .panel[id], #vizShell { scroll-margin-top: 108px; }
   video[data-smooth-video] {
     opacity: 0;
     transition: opacity 420ms var(--ease-out-expo);
@@ -180,13 +180,20 @@
     from { opacity: 0; transform: translateY(22px) scale(0.988); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
   }
+  body.authed[data-tab="viz"] #vizShell.ws-panel-enter {
+    animation: vizSoftRise 260ms var(--ease-out-expo) both;
+  }
+  @keyframes vizSoftRise {
+    from { opacity: 1; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
   body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-hero-intro,
   body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-composer-shell,
   body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-starters {
-    animation: wsPanelEnter 620ms var(--ease-out-expo) both;
+    animation: vizSoftRise 300ms var(--ease-out-expo) both;
   }
-  body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-composer-shell { animation-delay: 90ms; }
-  body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-starters { animation-delay: 165ms; }
+  body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-composer-shell { animation-delay: 40ms; }
+  body.authed[data-tab="viz"] #vizShell.ws-panel-enter .viz-starters { animation-delay: 80ms; }
 
   /* Smooth page-to-page transition (no transform on body so position:fixed overlays always lock to 100vh viewport) */
   body {
@@ -1574,7 +1581,7 @@
     background: radial-gradient(ellipse 58% 60% at 50% 50%, transparent 48%, rgba(0,0,0,0.68) 72%, #000000 94%);
   }
   #top, #how, #pipeline, #why, #workspace, #about, #live-preview, #sample-check,
-  #ws-audit, #ws-findings, #ws-scope-guard, #ws-open-world, #ws-scope-record { scroll-margin-top: 76px; }
+  #ws-audit, #ws-findings, #ws-scope-guard, #ws-open-world, #ws-scope-record { scroll-margin-top: 108px; }
   .finding-grid .item { opacity: 1 !important; transform: none !important; }
   .raw-spotlight {
     margin-top: 12px; padding: 12px 14px; border-radius: 4px;
@@ -3467,9 +3474,11 @@
   .viz-art-card {
     background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card);
     padding: 16px; box-shadow: var(--shadow-card); width: 100%; min-width: 0;
-    animation: vizCardRevealLTR 400ms var(--ease-out-expo) both;
   }
-  .viz-art-card:nth-child(2) { animation-delay: 75ms; }
+  #vizCanvasBody.is-fresh-mount .viz-art-card {
+    animation: vizCardRevealLTR 360ms var(--ease-out-expo) both;
+  }
+  #vizCanvasBody.is-fresh-mount .viz-art-card:nth-child(2) { animation-delay: 55ms; }
   .viz-ring-grid { display: grid; grid-template-columns: 98px minmax(0, 1fr); gap: 16px; align-items: center; }
   @media (max-width: 560px) { .viz-ring-grid { grid-template-columns: 1fr; } }
   .viz-ring-progress { transition: stroke-dashoffset 680ms var(--ease-out-expo); }
@@ -3483,17 +3492,21 @@
   .viz-map-col {
     border: 1px solid var(--border-subtle); border-radius: 12px; padding: 12px; background: var(--bg-canvas); min-width: 0;
     box-shadow: var(--shadow-inset);
-    animation: vizCardRevealLTR 480ms var(--ease-out-expo) both;
   }
-  .viz-map-col:nth-child(1) { animation-delay: 90ms; }
-  .viz-map-col:nth-child(2) { animation-delay: 145ms; }
-  .viz-map-col:nth-child(3) { animation-delay: 200ms; }
+  #vizCanvasBody.is-fresh-mount .viz-map-col {
+    animation: vizCardRevealLTR 400ms var(--ease-out-expo) both;
+  }
+  .viz-map-col:nth-child(1) { animation-delay: 50ms; }
+  .viz-map-col:nth-child(2) { animation-delay: 90ms; }
+  .viz-map-col:nth-child(3) { animation-delay: 130ms; }
   .viz-map-col h4 { margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
   .viz-map-item {
     font-size: 12px; line-height: 1.45; color: var(--text-secondary); padding: 7px 9px; border-radius: 8px;
     background: var(--bg-card); border: 1px solid var(--border-subtle); margin-top: 6px;
-    animation: vizMapItemIn 320ms var(--ease-out-expo) both;
-    animation-delay: calc(min(var(--i, 0), 8) * 30ms + 120ms);
+  }
+  #vizCanvasBody.is-fresh-mount .viz-map-item {
+    animation: vizMapItemIn 260ms var(--ease-out-expo) both;
+    animation-delay: calc(min(var(--i, 0), 8) * 25ms + 80ms);
   }
 
   /* ===== Realistic Minimal Anodized Finish (Satin Silver Light · Matte Titanium Dark) ===== */
@@ -3806,11 +3819,11 @@
   .viz-view-btn {
     border: 0; background: transparent; color: var(--text-secondary); cursor: pointer;
     padding: 5px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap;
-    transition: background var(--dur-fast) var(--ease-out-expo), color var(--dur-fast) var(--ease-out-expo);
+    transition: none;
   }
   .viz-view-btn:hover { color: var(--text-primary); }
   .viz-view-btn.active {
-    background: var(--btn-primary-bg); color: var(--btn-primary-text); font-weight: 600;
+    background: var(--btn-primary-bg) !important; color: var(--btn-primary-text) !important; font-weight: 600;
   }
   .viz-map-balanced {
     display: grid; grid-template-columns: minmax(190px, 0.85fr) minmax(240px, 1.35fr); gap: 12px; align-items: start;
@@ -4502,7 +4515,7 @@
                 <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
                   <input id="srLink" readonly style="flex:1;min-width:240px;" />
                   <button type="button" class="btn btn-ghost" id="srCopyLink">Copy link</button>
-                  <a class="btn btn-ghost" id="srOpenLink" target="_blank" rel="noopener">Open client view</a>
+                  <a class="btn btn-ghost" id="srOpenLink" href="#record=">Open client view</a>
                 </div>
               </div>
               <div style="border-top:1px solid var(--border-subtle);padding-top:12px;">
@@ -5094,7 +5107,7 @@ function render(data) {
             <div class="item finding-item" style="--i:${itemIdx}" ${it.source_quote ? `data-quote="${esc(it.source_quote)}" data-status="${statusOf(it)}"` : ''}>
               <div class="item-pillar">${esc(it.pillar)}</div>
               ${it.source_quote ? `<div class="quote">“${esc(it.source_quote)}”</div>` : '<div class="meta">Not mentioned — to be confirmed</div>'}
-              ${it.gloss ? `<div class="meta" style="font-size:11px;margin-bottom:4px;">Unverified translation: ${esc(it.gloss)}</div>` : ''}
+              ${it.gloss && it.gloss.trim().toLowerCase() !== String(it.source_quote || '').trim().toLowerCase() ? `<div class="meta" style="font-size:11px;margin-bottom:4px;">Unverified translation: ${esc(it.gloss)}</div>` : ''}
               ${it.option_a && it.option_b ? `<div class="opts"><b>A</b> ${esc(it.option_a.replace(/^Option A:\s*/i, ''))}<br><b>B</b> ${esc(it.option_b.replace(/^Option B:\s*/i, ''))}</div>` : ''}
               ${it.span_locked === false && statusOf(it) !== 'missing' ? '<div class="meta">Quote not found in brief — needs review</div>' : ''}
             </div>`).join('') : '<p class="meta" style="margin:8px 0 0;">Nothing here.</p>'}
@@ -5747,8 +5760,11 @@ $('owTestCustom')?.addEventListener('click', (e) => withBtnLoader(e.currentTarge
     const wasMasked = clientMasked !== raw || Boolean(d.pii_masked);
     const displayMasked = d.masked_text || clientMasked;
     const rows = items.slice(0, 12).map((it) => {
-      const opts = it.option_a ? `A: ${esc(it.option_a)} | B: ${esc(it.option_b || '')}` : esc(it.note || 'Confirmed verbatim');
-      const glossOrOpts = it.gloss ? `${esc(it.gloss)}${it.option_a ? ` — ${opts}` : ''}` : opts;
+      const cleanA = it.option_a ? it.option_a.replace(/^Option\s+A\s*:\s*/i, '').trim() : '';
+      const cleanB = it.option_b ? it.option_b.replace(/^Option\s+B\s*:\s*/i, '').trim() : '';
+      const opts = cleanA ? `A: ${esc(cleanA)}${cleanB ? ` | B: ${esc(cleanB)}` : ''}` : esc(it.note || 'Confirmed verbatim');
+      const showGloss = it.gloss && it.gloss.trim().toLowerCase() !== String(it.source_quote || '').trim().toLowerCase();
+      const glossOrOpts = showGloss ? `${esc(it.gloss)}${cleanA ? ` — ${opts}` : ''}` : opts;
       return `<tr><td>${esc(it.status)}</td><td>${esc(it.pillar)}</td><td>${it.source_quote ? `"${esc(it.source_quote)}"` : '[To be confirmed]'}</td><td>${glossOrOpts}</td></tr>`;
     }).join('');
     $('owResult').innerHTML =
@@ -5840,22 +5856,35 @@ $('srExportMd')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
   toast('Scope Record exported (.md)');
 }, 180));
 
-/* Render stateless Client Sign-Off View when opened with #record=... */
-(function checkClientRecordFragment() {
-  if (!location.hash.startsWith('#record=')) return;
+/* Render stateless Client Sign-Off View when opened with #record=... (supports both direct load and hashchange!) */
+function checkClientRecordFragment() {
+  const box = $('srClientView');
+  if (!box) return;
+  if (!location.hash.startsWith('#record=')) {
+    document.body.classList.remove('client-signoff');
+    box.style.display = 'none';
+    return;
+  }
   try {
-    const data = b64uDecode(location.hash.slice('#record='.length));
-    const box = $('srClientView');
-    if (!box || !data?.scope_hash || !data?.secret) return;
+    const rawHash = location.hash.slice('#record='.length);
+    if (!rawHash) {
+      document.body.classList.remove('client-signoff');
+      box.style.display = 'none';
+      return;
+    }
+    const data = b64uDecode(rawHash);
+    if (!data?.scope_hash || !data?.secret) return;
     document.body.classList.add('client-signoff');
     box.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'auto' });
     const choices = {};
     box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
-        <h2 style="margin:0;font-weight:500;color:var(--text-primary);letter-spacing:-0.02em;">Client Scope Sign-Off (BriefReady)</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+        <button type="button" class="btn btn-ghost" id="srClientBackBtn" style="padding:6px 12px;font-size:12px;">&larr; Back to BriefReady</button>
         <span class="lp-pill lp-pass">Stateless &bull; Zero Login</span>
       </div>
-      <p class="meta" style="margin:8px 0 14px;color:var(--text-secondary);">Scope SHA-256: <code style="word-break:break-all;">${esc(data.scope_hash)}</code></p>
+      <h2 style="margin:0 0 6px;font-weight:500;color:var(--text-primary);letter-spacing:-0.02em;">Client Scope Confirmation (BriefReady)</h2>
+      <p class="meta" style="margin:0 0 14px;color:var(--text-secondary);">Snapshot SHA-256 (accidental-edit check only): <code style="word-break:break-all;">${esc(data.scope_hash)}</code></p>
       ${(data.questions || []).length ? (data.questions || []).map((q, idx) => `
         <div style="margin-bottom:14px;padding:14px;background:var(--bg-shell);border:1px solid var(--border-subtle);border-radius:12px;">
           <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">${idx + 1}. <strong style="color:var(--text-primary);">${esc(q.pillar)}</strong> &mdash; “${esc(q.quote)}”</div>
@@ -5863,21 +5892,26 @@ $('srExportMd')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
             <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="A">${esc(q.a)}</button>
             <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="B">${esc(q.b)}</button>
           </div>
-        </div>`).join('') : '<p class="meta">No open A/B questions — ready to sign off confirmed scope.</p>'}
-      <button type="button" class="btn btn-white" id="srSignBtn">Generate Signed Decision Code &rsaquo;</button>
+        </div>`).join('') : '<p class="meta">No open A/B questions — ready to confirm snapshot.</p>'}
+      <button type="button" class="btn btn-white" id="srSignBtn">Generate Integrity Decision Code &rsaquo;</button>
       <div id="srSignedOut" style="display:none;margin-top:14px;">
-        <div class="meta">Send this verification payload back to your freelancer:</div>
+        <div class="meta">Send this confirmation payload back to your freelancer:</div>
         <textarea id="srSignedJson" readonly style="min-height:80px;margin-top:6px;width:100%;"></textarea>
         <button type="button" class="btn btn-ghost" id="srCopySigned" style="margin-top:8px;">Copy Decision Payload</button>
       </div>
     `;
-    box.addEventListener('click', (e) => {
+    box.onclick = (e) => {
+      if (e.target.closest('#srClientBackBtn')) {
+        history.pushState('', document.title, location.pathname + location.search);
+        checkClientRecordFragment();
+        return;
+      }
       const btn = e.target.closest('.sr-opt-btn');
       if (!btn) return;
       const q = btn.dataset.q;
       choices[q] = btn.dataset.opt;
       box.querySelectorAll(`.sr-opt-btn[data-q="${CSS.escape(q)}"]`).forEach((b) => b.classList.toggle('selected', b === btn));
-    });
+    };
     $('srSignBtn')?.addEventListener('click', async () => {
       const msg = canonicalJson({ scope_hash: data.scope_hash, choices });
       const code = await hmacHexBrowser(data.secret, msg);
@@ -5885,9 +5919,19 @@ $('srExportMd')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
       $('srSignedJson').value = out;
       $('srSignedOut').style.display = 'block';
     });
-    $('srCopySigned')?.addEventListener('click', () => copyText($('srSignedJson')?.value || '', 'Signed decision payload copied'));
+    $('srCopySigned')?.addEventListener('click', () => copyText($('srSignedJson')?.value || '', 'Confirmation payload copied'));
   } catch {}
-})();
+}
+checkClientRecordFragment();
+window.addEventListener('hashchange', checkClientRecordFragment);
+$('srOpenLink')?.addEventListener('click', (e) => {
+  const href = $('srOpenLink')?.getAttribute('href') || '';
+  if (!href.includes('#record=')) return;
+  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  location.hash = href.slice(href.indexOf('#record='));
+  checkClientRecordFragment();
+});
 $('copyQuestions').addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Copying…', () => {
   if (!lastAudit || !lastAudit.questions?.length) return;
   const lines = [
@@ -7105,6 +7149,7 @@ $('run').addEventListener('click', async () => {
             </div>
           </div>`;
 
+    canvasBody.classList.toggle('is-fresh-mount', wasHiddenOrClosed);
     canvasBody.innerHTML = noteHtml + summaryCard + viewHtml;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const ring = canvasBody.querySelector('.viz-ring-progress[data-target-offset]');
@@ -7118,7 +7163,9 @@ $('run').addEventListener('click', async () => {
   $('vizViewBar')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.viz-view-btn[data-canvas-view]');
     if (!btn || !lastCanvasAudit) return;
-    renderScopeCanvas(lastCanvasAudit, lastCanvasLabel, btn.dataset.canvasView, '');
+    currentCanvasView = btn.dataset.canvasView;
+    syncCanvasViewTabs();
+    renderScopeCanvas(lastCanvasAudit, lastCanvasLabel, currentCanvasView, '');
   });
 
   function formatInlineMd(escapedText) {

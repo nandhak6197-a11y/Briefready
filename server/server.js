@@ -212,18 +212,54 @@ async function runAuditPipeline(text, useLlm = true, onProgress = null) {
 
   // Stage 3: Span-Lock Gate — deterministic, cannot be bypassed.
   // Stage 3b: Zero-Guessing Gate — blocks vague qualifiers & ungrounded Timeline & Constraints from Confirmed.
-  const rawLocked = enforceConfirmedGuardrail(spanLockGate(masked, items));
+  const isPureContactPiiQuote = (rawQuote) => {
+    const q = String(rawQuote || '').trim();
+    if (!q) return false;
+    if (!/\[(?:EMAIL|PHONE|NAME|URL)\]/i.test(q)) return false;
+    const stripped = q
+      .replace(/\[(?:EMAIL|PHONE|NAME|URL)\]/gi, ' ')
+      .replace(/\b(?:contact|email|e-?mail|phone|mobile|mob|tel|call|reach|message|msg|dm|whatsapp|my|me|at|is|on|and|or|name|number|details|hi|hello|hey|regards|thanks|thank\s+you|cheers|from|signed|client)\b/gi, ' ')
+      .replace(/[^a-z0-9\u0900-\u097f\u0b80-\u0bff]+/gi, ' ')
+      .trim();
+    return stripped.length === 0;
+  };
+  const cleanGloss = (rawQuote, rawGloss) => {
+    const g = String(rawGloss || '').trim();
+    if (!g) return undefined;
+    const normStr = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0900-\u097f\u0b80-\u0bff]+/gi, ' ').trim();
+    if (normStr(g) === normStr(rawQuote)) return undefined;
+    if (isPureContactPiiQuote(g)) return undefined;
+    return g;
+  };
+  const formatOptionFragment = (opt) => {
+    const s = String(opt || '').replace(/^Option\s+[AB]\s*:\s*/i, '').trim().replace(/\.$/, '');
+    if (!s) return '';
+    if (/^(?:[A-Z]{2,}|I(?:['’\s]|$)|iOS\b|SaaS\b|OAuth\b|WhatsApp\b|Stripe\b|Razorpay\b|Figma\b)/.test(s)) {
+      return s;
+    }
+    return s.charAt(0).toLowerCase() + s.slice(1);
+  };
 
-  // Deduplicate findings by (status, pillar, quote) including substring overlap (e.g. "ASAP" vs "done ASAP").
-  const score = (x) => (x.option_a && x.option_b ? 2 : 0) + (x.note ? 1 : 0);
+  const rawLocked = enforceConfirmedGuardrail(spanLockGate(masked, items))
+    .filter((it) => !(it.status !== 'Missing' && isPureContactPiiQuote(it.source_quote)))
+    .map((it) => ({ ...it, gloss: cleanGloss(it.source_quote, it.gloss) }));
+
+  // Deduplicate findings across ALL pillars by (status, overlapping quote), preferring canonical 5 pillars & richer options.
+  const score = (x) =>
+    (PILLARS.includes(x.pillar) ? 4 : 0) +
+    (x.option_a && x.option_b ? 2 : 0) +
+    (x.note ? 1 : 0);
   const deduped = [];
   for (const it of rawLocked) {
     const q = String(it.source_quote || '').trim().toLowerCase();
     const idx = deduped.findIndex((prev) => {
-      if (prev.status !== it.status || prev.pillar !== it.pillar) return false;
+      if (prev.status !== it.status) return false;
       const pq = String(prev.source_quote || '').trim().toLowerCase();
-      if (!q && !pq) return true;
-      return q && pq && (q === pq || q.includes(pq) || pq.includes(q));
+      if (!q && !pq) return prev.pillar === it.pillar;
+      if (prev.pillar === it.pillar) {
+        return q && pq && (q === pq || q.includes(pq) || pq.includes(q));
+      }
+      return q && pq && q === pq;
     });
     if (idx === -1) {
       deduped.push(it);
@@ -243,25 +279,32 @@ async function runAuditPipeline(text, useLlm = true, onProgress = null) {
     return !unclearQuotes.some((uq) => q === uq || q.includes(uq) || uq.includes(q));
   });
 
-  // Any pillar with 0 Confirmed findings automatically emits a Missing blocker (so ambiguous-only pillars don't hide gaps).
+  // Readiness counts strictly Confirmed pillars. Only truly UNMENTIONED pillars (0 Confirmed AND 0 Unclear) go into Missing.
   const confirmedPillarSet = new Set(
     resolved
       .filter((it) => it.status === 'Confirmed' && it.span_locked !== false)
       .map((it) => it.pillar)
   );
+  const unclearPillarSet = new Set(
+    resolved
+      .filter((it) => it.status === 'Unclear' && it.source_quote)
+      .map((it) => it.pillar)
+  );
   const missingPillars = PILLARS.filter((p) => !confirmedPillarSet.has(p));
+  const notMentionedPillars = PILLARS.filter((p) => !confirmedPillarSet.has(p) && !unclearPillarSet.has(p));
+  const unclearOnlyPillars = PILLARS.filter((p) => !confirmedPillarSet.has(p) && unclearPillarSet.has(p));
 
   const seenMissingPillars = new Set();
   const locked = resolved.filter((it) => {
     if (it.status !== 'Missing') return true;
-    if (confirmedPillarSet.has(it.pillar) || !PILLARS.includes(it.pillar)) return false;
+    if (!notMentionedPillars.includes(it.pillar)) return false;
     if (seenMissingPillars.has(it.pillar)) return false;
     seenMissingPillars.add(it.pillar);
     return true;
   });
-  // Ensure every pillar without Confirmed items is represented in the Missing column (in both LLM and deterministic modes).
+  // Emit Missing card ONLY for truly unmentioned pillars (never duplicate pillars that already have Unclear cards).
   const existingMissing = new Set(locked.filter((it) => it.status === 'Missing').map((it) => it.pillar));
-  for (const p of missingPillars) {
+  for (const p of notMentionedPillars) {
     if (!existingMissing.has(p)) {
       locked.push({
         pillar: p,
@@ -291,7 +334,7 @@ async function runAuditPipeline(text, useLlm = true, onProgress = null) {
     'Definition of Done': 'How will you decide the work is finished? How many revision rounds?',
   };
   const questions = [];
-  for (const p of missingPillars) {
+  for (const p of notMentionedPillars) {
     questions.push({
       rank: p === 'Deliverable Artifact' || p === 'Timeline & Constraints' ? 'Blocker' : 'Scope-Shaper',
       pillar: p,
@@ -300,14 +343,14 @@ async function runAuditPipeline(text, useLlm = true, onProgress = null) {
   }
   const seen = new Set();
   for (const it of locked) {
-    if (it.status === 'Unclear' && it.source_quote && !seen.has(it.source_quote)) {
-      seen.add(it.source_quote);
+    if (it.status === 'Unclear' && it.source_quote && !seen.has(it.source_quote.toLowerCase())) {
+      seen.add(it.source_quote.toLowerCase());
       questions.push({
         rank: 'Scope-Shaper',
         pillar: it.pillar,
         quote: it.source_quote,
         question: it.option_a && it.option_b
-          ? `You said "${it.source_quote}". Do you mean ${it.option_a.replace(/^Option A:\s*/i, '').replace(/\.$/, '')}, or ${it.option_b.replace(/^Option B:\s*/i, '').replace(/\.$/, '')}?`
+          ? `You said "${it.source_quote}". Do you mean ${formatOptionFragment(it.option_a)}, or ${formatOptionFragment(it.option_b)}?`
           : `What do you mean by "${it.source_quote}"? Could you give an example?`,
       });
     }
@@ -324,6 +367,8 @@ async function runAuditPipeline(text, useLlm = true, onProgress = null) {
     readiness_pct: Math.round((readiness / 5) * 100),
     pillars: pillarCounts,
     missing_pillars: missingPillars,
+    not_mentioned_pillars: notMentionedPillars,
+    unclear_only_pillars: unclearOnlyPillars,
     items: locked,
     questions,
     input_chars: text.length,
