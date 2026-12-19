@@ -5448,7 +5448,7 @@ $('owRun')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Run
 $('srCopyLink')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Copying…', () => copyText($('srLink')?.value || '', 'Client sign-off link copied'), 180));
 
 $('srVerifyBtn')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Verifying…', async () => {
-  if (!currentScopeRecord) return;
+  if (!currentScopeRecord) { toast('Generate a Scope Record first'); return; }
   try {
     const parsed = JSON.parse($('srVerifyInput')?.value || '');
     const msg = canonicalJson({ scope_hash: currentScopeRecord.scope_hash, choices: parsed.choices || {} });

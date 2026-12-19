@@ -7,9 +7,9 @@
  */
 
 import http from 'node:http';
-import { readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { createReadStream, readFileSync } from 'node:fs';
+import { stat } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spanLockGate } from '../lib/spanlock.js';
 import { deterministicAudit, extractTimelineConstraintsFallback, PILLARS } from '../lib/audit.js';
@@ -73,7 +73,7 @@ function llmConfigs() {
   for (const apiKey of uniqueKeys) {
     const isAdaption = apiKey.startsWith('pt_');
     const isGroq = apiKey.startsWith('gsk_');
-    const timeoutMs = Number(process.env.BRIEFREADY_LLM_TIMEOUT_MS || 45000);
+    const timeoutMs = Number(process.env.BRIEFREADY_LLM_TIMEOUT_MS || 25000);
     if (isAdaption) {
       const baseUrl = process.env.ADAPTION_BASE_URL || 'https://api.prod.adaptionlabs.ai/api/v1';
       for (const model of [primaryAdaptionModel, ...fallbackAdaptionModels]) {
@@ -101,11 +101,23 @@ function startSSE(res) {
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   });
+  const timer = setInterval(() => {
+    if (res.writableEnded || res.destroyed) {
+      clearInterval(timer);
+      return;
+    }
+    try { res.write(': keepalive\n\n'); } catch { clearInterval(timer); }
+  }, 12000);
+  timer.unref?.();
+  res.on('close', () => clearInterval(timer));
+  return () => clearInterval(timer);
 }
 
 function sendSSE(res, event, data) {
   if (res.writableEnded || res.destroyed) return;
-  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  try {
+    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  } catch { /* client disconnected */ }
 }
 
 function wantsStream(req, body, url) {
@@ -116,31 +128,43 @@ function wantsStream(req, body, url) {
   );
 }
 
-function json(res, code, body) {
+function json(res, code, body, headOnly = false) {
+  if (res.headersSent || res.writableEnded || res.destroyed) return;
   const payload = JSON.stringify(body);
   res.writeHead(code, {
     'Content-Type': 'application/json; charset=utf-8',
     'Content-Length': Buffer.byteLength(payload),
     'Cache-Control': 'no-store',
   });
-  res.end(payload);
+  res.end(headOnly ? undefined : payload);
 }
 
 async function readBody(req, limitBytes = 200_000) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let settled = false;
     const chunks = [];
     req.on('data', (c) => {
+      if (settled) return;
       size += c.length;
       if (size > limitBytes) {
+        settled = true;
+        req.pause();
         reject(new Error('payload too large'));
-        req.destroy();
         return;
       }
       chunks.push(c);
     });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks).toString('utf8'));
+    });
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
 }
 
@@ -156,8 +180,11 @@ async function runAuditPipeline(text, useLlm = true, onProgress = null) {
   let provider = null;
   let model = null;
   const cfgs = llmConfigs();
+  const pipelineStartedAt = Date.now();
+  const MAX_PIPELINE_LLM_BUDGET_MS = 45000;
   if (cfgs.length && useLlm !== false) {
     for (const cfg of cfgs) {
+      if (Date.now() - pipelineStartedAt > MAX_PIPELINE_LLM_BUDGET_MS) break;
       try {
         items = await llmAudit(masked, cfg, (ev) => onProgress?.({ ...ev, provider: cfg.provider, model: cfg.model }));
         mode = 'llm-adversarial';
@@ -347,13 +374,14 @@ async function handleAudit(req, res, url) {
     const auditResult = await runAuditPipeline(text, body.use_llm !== false);
     return json(res, 200, auditResult);
   }
-  startSSE(res);
+  const stopHeartbeat = startSSE(res);
   try {
     const auditResult = await runAuditPipeline(text, body.use_llm !== false, (ev) => sendSSE(res, 'stage', ev));
     sendSSE(res, 'done', auditResult);
   } catch (err) {
     sendSSE(res, 'error', { error: String(err.message || err) });
   } finally {
+    stopHeartbeat();
     if (!res.writableEnded) res.end();
   }
 }
@@ -480,7 +508,7 @@ async function handleVisualize(req, res, url) {
     return json(res, 200, { ...(auditResult || { ok: true, mode: cfgs.length && body.use_llm !== false ? 'llm-adversarial' : 'deterministic', model: cfgs[0]?.model || null }), intent, qa_mode: !!existingAudit, agent_reply });
   }
 
-  startSSE(res);
+  const stopHeartbeat = startSSE(res);
   try {
     let auditResult = null;
     if (intent !== 'chat') {
@@ -494,7 +522,9 @@ async function handleVisualize(req, res, url) {
     if (cfgs.length && body.use_llm !== false) {
       sendSSE(res, 'stage', { stage: 'streaming', provider: cfgs[0].provider, model: cfgs[0].model, intent });
       const userContent = makePromptPayload(auditResult);
+      const streamStart = Date.now();
       for (const cfg of cfgs) {
+        if (Date.now() - streamStart > 40000) break;
         let streamedText = '';
         try {
           const full = await callLLMStream(systemPrompt, userContent, cfg, (ev) => {
@@ -521,6 +551,7 @@ async function handleVisualize(req, res, url) {
   } catch (err) {
     sendSSE(res, 'error', { error: String(err.message || err) });
   } finally {
+    stopHeartbeat();
     if (!res.writableEnded) res.end();
   }
 }
@@ -530,13 +561,16 @@ async function handleVisualize(req, res, url) {
 async function handleAuditThread(req, res) {
   const payload = await readJsonObject(req, res, { allowEmpty: true });
   if (!payload) return;
-  const messages = Array.isArray(payload.messages) ? payload.messages : [];
+  const messages = Array.isArray(payload.messages) ? payload.messages.slice(0, 100) : [];
   if (messages.length === 0) return json(res, 400, { error: 'messages[] required' });
   const { merged, message_count, spans } = mergeThread(messages);
+  if (merged.length > MAX_INPUT * 2) {
+    return json(res, 413, { error: `merged thread exceeds ${MAX_INPUT * 2} char limit` });
+  }
   const masked = maskPII(merged);
   const det = deterministicAudit(masked);
   const patternFindings = scanPatterns(masked);
-  const locked = spanLockGate(masked, [...det.items, ...patternFindings]);
+  const locked = enforceConfirmedGuardrail(spanLockGate(masked, [...det.items, ...patternFindings]));
   const contradictions = scanContradictions(messages);
   json(res, 200, {
     mode: 'thread-merge',
@@ -562,7 +596,7 @@ async function handleScopeGuard(req, res) {
     return json(res, 413, { error: `followup_text exceeds ${MAX_INPUT} char limit` });
   }
   const result = await evaluateScopeGuard({
-    locked_clauses: Array.isArray(body.locked_clauses) ? body.locked_clauses : [],
+    locked_clauses: Array.isArray(body.locked_clauses) ? body.locked_clauses.slice(0, 100) : [],
     followup_text,
     rate_per_hour: nonNegNum(body.rate_per_hour),
     estimated_hours: nonNegNum(body.estimated_hours),
@@ -593,50 +627,83 @@ async function handleAuthGoogle(req, res) {
   return json(res, out.status, { token: out.token, user: out.user });
 }
 
-function handleAuthMe(req, res) {
+function handleAuthMe(req, res, headOnly = false) {
   const hdr = String(req.headers.authorization || '');
   const token = hdr.startsWith('Bearer ') ? hdr.slice(7).trim() : '';
   const claims = verifyToken(token);
-  if (!claims) return json(res, 401, { error: 'Unauthorized' });
-  return json(res, 200, { user: { id: claims.sub, name: claims.name, email: claims.email, role: claims.role } });
+  if (!claims) return json(res, 401, { error: 'Unauthorized' }, headOnly);
+  return json(res, 200, { user: { id: claims.sub, name: claims.name, email: claims.email, role: claims.role } }, headOnly);
 }
 
 async function serveStatic(req, res, urlPath) {
-  let filePath = urlPath === '/' ? '/index.html' : urlPath;
-  filePath = normalize(join(PUBLIC, filePath));
-  if (!filePath.startsWith(PUBLIC)) {
-    res.writeHead(403); return res.end('forbidden');
+  const headOnly = req.method === 'HEAD';
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(urlPath === '/' ? '/index.html' : urlPath);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    return res.end(headOnly ? undefined : 'bad request');
+  }
+  const filePath = normalize(join(PUBLIC, decodedPath));
+  const publicPrefix = PUBLIC.endsWith(sep) ? PUBLIC : PUBLIC + sep;
+  if (filePath !== PUBLIC && !filePath.startsWith(publicPrefix)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    return res.end(headOnly ? undefined : 'forbidden');
   }
   try {
-    const data = await readFile(filePath);
-    const mime = MIME[extname(filePath).toLowerCase()] || 'application/octet-stream';
+    const info = await stat(filePath);
+    if (!info.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      return res.end(headOnly ? undefined : 'not found');
+    }
+    const ext = extname(filePath).toLowerCase();
+    const mime = MIME[ext] || 'application/octet-stream';
+    const isMedia = ['.mp4', '.png', '.jpg', '.jpeg', '.webp', '.svg'].includes(ext);
+    const cacheControl = isMedia ? 'public, max-age=3600' : 'no-cache';
+    const total = info.size;
     const range = req.headers.range;
     if (range) {
       const m = /^bytes=(\d*)-(\d*)$/.exec(range);
       if (m) {
-        const start = m[1] ? Number(m[1]) : 0;
-        const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
-        if (start <= end && start < data.length) {
-          const chunk = data.subarray(start, end + 1);
+        let start = m[1] ? Number(m[1]) : 0;
+        let end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+        if (!m[1] && m[2]) {
+          const suffix = Number(m[2]);
+          start = Math.max(0, total - suffix);
+          end = total - 1;
+        }
+        if (start <= end && start < total) {
+          const chunkLen = end - start + 1;
           res.writeHead(206, {
             'Content-Type': mime,
-            'Content-Range': `bytes ${start}-${end}/${data.length}`,
+            'Content-Range': `bytes ${start}-${end}/${total}`,
             'Accept-Ranges': 'bytes',
-            'Content-Length': chunk.length,
+            'Content-Length': chunkLen,
+            'Cache-Control': cacheControl,
           });
-          return res.end(chunk);
+          if (headOnly) return res.end();
+          const rs = createReadStream(filePath, { start, end });
+          rs.on('error', () => { if (!res.writableEnded) res.end(); });
+          return rs.pipe(res);
         }
+        res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+        return res.end();
       }
     }
     res.writeHead(200, {
       'Content-Type': mime,
-      'Content-Length': data.length,
+      'Content-Length': total,
       'Accept-Ranges': 'bytes',
+      'Cache-Control': cacheControl,
     });
-    res.end(data);
+    if (headOnly) return res.end();
+    const rs = createReadStream(filePath);
+    rs.on('error', () => { if (!res.writableEnded) res.end(); });
+    rs.pipe(res);
   } catch {
+    if (res.headersSent) return;
     res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('not found');
+    res.end(headOnly ? undefined : 'not found');
   }
 }
 
@@ -644,7 +711,7 @@ async function handleExtract(req, res) {
   const body = await readJsonObject(req, res, { limitBytes: 14_500_000 });
   if (!body) return;
   const filename = String(body.filename || '');
-  const mimeType = String(body.mime_type || '');
+  const mimeType = String(body.mime_type || body.mime || '');
   const b64 = String(body.content_base64 || '');
   if (!b64) return json(res, 400, { error: 'content_base64 is required' });
   let buffer;
@@ -661,16 +728,28 @@ async function handleExtract(req, res) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  res.on('error', () => {});
+  let url;
   try {
+    url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    return json(res, 400, { error: 'malformed request URL' });
+  }
+  const isReadMethod = req.method === 'GET' || req.method === 'HEAD';
+  const headOnly = req.method === 'HEAD';
+  try {
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { Allow: 'GET, HEAD, POST, OPTIONS' });
+      return res.end();
+    }
     if (req.method === 'POST' && url.pathname === '/api/extract') return await handleExtract(req, res);
     if (req.method === 'POST' && url.pathname === '/api/audit') return await handleAudit(req, res, url);
     if (req.method === 'POST' && url.pathname === '/api/visualize') return await handleVisualize(req, res, url);
-    if (req.method === 'GET' && url.pathname === '/api/benchmark') {
-      return json(res, 200, { ...runBenchmark(), codemix: runCodeMixBenchmark() });
+    if (isReadMethod && url.pathname === '/api/benchmark') {
+      return json(res, 200, { ...runBenchmark(), codemix: runCodeMixBenchmark() }, headOnly);
     }
-    if (req.method === 'GET' && url.pathname === '/api/competitors') {
-      return json(res, 200, { competitors: competitorTable() });
+    if (isReadMethod && url.pathname === '/api/competitors') {
+      return json(res, 200, { competitors: competitorTable() }, headOnly);
     }
     if (req.method === 'POST' && url.pathname === '/api/audit-thread') {
       return await handleAuditThread(req, res);
@@ -681,13 +760,13 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/auth/signup') return await handleAuthSignup(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/login') return await handleAuthLogin(req, res);
     if (req.method === 'POST' && url.pathname === '/api/auth/google') return await handleAuthGoogle(req, res);
-    if (req.method === 'GET' && url.pathname === '/api/auth/me') return handleAuthMe(req, res);
-    if (req.method === 'GET' && url.pathname === '/login') return await serveStatic(req, res, '/login.html');
-    if (req.method === 'GET' && url.pathname === '/signup') return await serveStatic(req, res, '/signup.html');
-    if (req.method === 'GET' && url.pathname === '/api/terms') {
-      return json(res, 200, TERMS_DATA);
+    if (isReadMethod && url.pathname === '/api/auth/me') return handleAuthMe(req, res, headOnly);
+    if (isReadMethod && url.pathname === '/login') return await serveStatic(req, res, '/login.html');
+    if (isReadMethod && url.pathname === '/signup') return await serveStatic(req, res, '/signup.html');
+    if (isReadMethod && url.pathname === '/api/terms') {
+      return json(res, 200, TERMS_DATA, headOnly);
     }
-    if (req.method === 'GET' && url.pathname === '/api/health') {
+    if (isReadMethod && url.pathname === '/api/health') {
       const cfg = llmConfig();
       return json(res, 200, {
         ok: true,
@@ -695,13 +774,31 @@ const server = http.createServer(async (req, res) => {
         provider: cfg?.provider || 'deterministic',
         model: cfg?.model || null,
         pillars: PILLARS,
-      });
+      }, headOnly);
     }
-    if (req.method === 'GET') return await serveStatic(req, res, url.pathname);
-    res.writeHead(405); res.end('method not allowed');
+    if (isReadMethod) return await serveStatic(req, res, url.pathname);
+    res.writeHead(405, { 'Content-Type': 'text/plain', Allow: 'GET, HEAD, POST, OPTIONS' });
+    res.end('method not allowed');
   } catch (err) {
-    json(res, 500, { error: String(err.message || err) });
+    console.error('[BriefReady] Request error:', err?.stack || err);
+    if (!res.headersSent && !res.writableEnded) {
+      json(res, 500, { error: String(err?.message || err) }, headOnly);
+    } else if (!res.writableEnded) {
+      try { res.end(); } catch {}
+    }
   }
+});
+
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
+server.on('clientError', (_err, socket) => {
+  if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+});
+process.on('unhandledRejection', (err) => {
+  console.error('[BriefReady] Unhandled rejection:', err);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[BriefReady] Uncaught exception:', err);
 });
 
 server.listen(PORT, () => {

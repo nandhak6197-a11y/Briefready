@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateSync, deflateRawSync } from 'node:zlib';
-import { enforceConfirmedGuardrail } from '../lib/llm.js';
+import { enforceConfirmedGuardrail, parseJsonObject } from '../lib/llm.js';
 import { deterministicAudit, extractTimelineConstraintsFallback } from '../lib/audit.js';
 import { maskPII } from '../lib/pii.js';
 import { extractTextFromFile } from '../lib/extract.js';
+import { scanContradictions } from '../lib/threads.js';
+import { signupUser, loginUser } from '../lib/auth.js';
 
 function makeMinimalZipDocx(xmlContent) {
   const nameBuf = Buffer.from('word/document.xml', 'utf8');
@@ -131,4 +133,43 @@ test('extractTextFromFile parses PDF (plain & FlateDecode), DOCX, JSON, and flag
   const png = extractTextFromFile({ filename: 'chat.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) });
   assert.equal(png.ok, true);
   assert.equal(png.needs_ocr, true);
+});
+
+test('Backend hardening: corrupt DOCX never throws, Budget case-insensitive contradiction, JSON recovery, password cap', () => {
+  // 1. Corrupt DOCX deflate stream must return needs_ocr gracefully instead of throwing 500
+  const nameBuf = Buffer.from('word/document.xml', 'utf8');
+  const badDeflate = Buffer.from([0xff, 0xff, 0x00, 0x01, 0x02, 0x03]);
+  const hdr = Buffer.alloc(30 + nameBuf.length);
+  hdr.writeUInt32LE(0x04034b50, 0);
+  hdr.writeUInt16LE(8, 8);
+  hdr.writeUInt32LE(badDeflate.length, 18);
+  hdr.writeUInt16LE(nameBuf.length, 26);
+  nameBuf.copy(hdr, 30);
+  const corruptRes = extractTextFromFile({
+    filename: 'corrupt.docx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: Buffer.concat([hdr, badDeflate]),
+  });
+  assert.equal(corruptRes.ok, true);
+  assert.equal(corruptRes.needs_ocr, true);
+  assert.equal(corruptRes.text, '');
+
+  // 2. Capitalized "Budget is ₹35,000" vs "Budget is ₹55,000" must trigger budget contradiction
+  const conflicts = scanContradictions(['Budget is ₹35,000', 'Budget is ₹55,000']);
+  assert.ok(conflicts.some((c) => c.key === 'budget'), `Expected budget conflict, got ${JSON.stringify(conflicts)}`);
+
+  // 3. parseJsonObject recovers JSON wrapped in markdown fences or extra prose
+  assert.deepEqual(parseJsonObject('Sure, here is the JSON:\n```json\n{"items":[{"pillar":"Scope"}]}\n```\nDone.'), {
+    items: [{ pillar: 'Scope' }],
+  });
+  assert.throws(() => parseJsonObject('No json here at all'));
+
+  // 4. Oversized passwords rejected immediately without stalling scryptSync
+  const hugePass = 'x'.repeat(250);
+  const signBad = signupUser({ name: 'Test', email: 'hugepass@test.io', password: hugePass });
+  assert.equal(signBad.ok, false);
+  assert.equal(signBad.status, 400);
+  const loginBad = loginUser({ email: 'demo@briefready.app', password: hugePass });
+  assert.equal(loginBad.ok, false);
+  assert.equal(loginBad.status, 401);
 });

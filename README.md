@@ -86,7 +86,7 @@ If multiple keys or fallback models are configured (`ADAPTION_FALLBACK_MODELS`, 
 ## Evidence of Testing & Reliability
 
 - **`npm test` (`E:\briefready`):**
-  - **29/29** `node --test tests/*.test.js` assertions passing (`audit.test.js`, `auth.test.js`, `guardrail.test.js`, `openworld.test.js`, `round4.test.js`, `round5.test.js`, `scopeguard.test.js`), covering Span-Lock, fabricated-quote downgrade, **Zero-Guessing Gate**, explicit date/INR/USD extraction, PDF/DOCX/JSON extraction, auth HMAC, PII redaction, 0–75% Hinglish/Tanglish precision/recall, Scope Guard deadlines/buffers, and SHA-256/HMAC sign-off.
+  - **30/30** `node --test tests/*.test.js` assertions passing (`audit.test.js`, `auth.test.js`, `guardrail.test.js`, `openworld.test.js`, `round4.test.js`, `round5.test.js`, `scopeguard.test.js`), covering Span-Lock, fabricated-quote downgrade, **Zero-Guessing Gate**, explicit date/INR/USD extraction, PDF/DOCX/JSON extraction & corrupt-file resilience, auth HMAC, PII redaction, 0–75% Hinglish/Tanglish precision/recall, Scope Guard deadlines/buffers, and SHA-256/HMAC sign-off.
   - Includes **14/14** assertions passing inside `tests/round4.test.js` (contradiction detection, unit normalization, risk scoring, deterministic stability).
 - **End-to-End API & Browser QA:** Verified live against `http://localhost:4700` across `/api/health`, `/api/audit` (deterministic + live `qwen4-35b-a3b` SaaS & Tanglish custom briefs), `/api/scope-guard` (deadline contradiction + hidden dependency risk buffer), `/api/visualize` (`chat` / `project` routing + draggable `#vizSplitResizer` + `Auto | Wide | Hide` persistence), `/api/extract`, `/api/audit-thread`, `/api/benchmark`, and `/api/auth/login`, in both Light (alabaster) and Dark (obsidian) anodized themes.
 
