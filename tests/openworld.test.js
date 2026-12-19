@@ -38,3 +38,12 @@ test('0/25/50/75% code-mixed benchmark maintains 100% grounded-quote precision a
     assert.equal(lvl.ambiguity_recall, 1);
   }
 });
+
+test('Adversarial code-mixed stress probes guarantee Span-Lock precision while honestly reporting missed regex gaps', () => {
+  const bm = runCodeMixBenchmark();
+  assert.ok(bm.disclaimer && bm.disclaimer.includes('Author-written'));
+  assert.ok(bm.adversarial && bm.adversarial.probes.length >= 5);
+  assert.equal(bm.adversarial.avg_precision, 1);
+  assert.ok(bm.adversarial.avg_recall < 1, `Expected adversarial recall < 1 to surface real gaps, got ${bm.adversarial.avg_recall}`);
+  assert.ok(bm.adversarial.probes.some((p) => p.missed_ambiguities.length > 0));
+});

@@ -953,13 +953,15 @@
   .export-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
   .export-bar .btn { font-size: 13px; padding: 9px 16px; }
   .toast {
-    position: fixed; bottom: 24px; right: 24px; left: auto; transform: translateY(16px);
+    position: fixed; top: 78px; left: 50%; right: auto; bottom: auto;
+    transform: translate(-50%, -12px);
     background: #ffffff; color: #000000; font-weight: 600; font-size: 13px;
-    padding: 10px 18px; border-radius: 999px; z-index: 95;
+    padding: 10px 18px; border-radius: 999px; z-index: 270;
+    max-width: min(92vw, 480px); text-align: center;
     opacity: 0; pointer-events: none; transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease);
-    box-shadow: 0 8px 40px rgba(255,255,255,0.25);
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
   }
-  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
   /* ============ SCROLL PROGRESS BAR ============ */
   .scroll-progress {
@@ -1621,7 +1623,7 @@
   }
   #questions { padding-right: 16px; }
   .toast {
-    bottom: 24px !important; right: 24px !important; top: auto !important; left: auto !important;
+    top: 78px !important; left: 50% !important; right: auto !important; bottom: auto !important;
   }
   /* ===== Scope Guard (Mid-Project Change Control) ===== */
   .sg-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; margin-top: 10px; }
@@ -3794,6 +3796,115 @@
     background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);
   }
   .demo-modal-close:hover { border-color: var(--border-strong); background: var(--bg-canvas); }
+
+  /* ===== Live Scope Canvas Multi-View Switcher, Balanced Scope Map, Risk Matrix & Dependencies DAG ===== */
+  .viz-view-bar {
+    display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+    border-radius: 9999px; background: var(--bg-card); border: 1px solid var(--border-subtle);
+    width: fit-content; max-width: 100%; flex-wrap: nowrap;
+  }
+  .viz-view-btn {
+    border: 0; background: transparent; color: var(--text-secondary); cursor: pointer;
+    padding: 5px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500; line-height: 1.2; white-space: nowrap;
+    transition: background var(--dur-fast) var(--ease-out-expo), color var(--dur-fast) var(--ease-out-expo);
+  }
+  .viz-view-btn:hover { color: var(--text-primary); }
+  .viz-view-btn.active {
+    background: var(--btn-primary-bg); color: var(--btn-primary-text); font-weight: 600;
+  }
+  .viz-map-balanced {
+    display: grid; grid-template-columns: minmax(190px, 0.85fr) minmax(240px, 1.35fr); gap: 12px; align-items: start;
+  }
+  .viz-map-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  @media (max-width: 620px) {
+    .viz-map-balanced { grid-template-columns: 1fr; }
+  }
+  .viz-risk-matrix-wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .viz-risk-grid {
+    display: grid; grid-template-columns: 92px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: stretch;
+  }
+  .viz-risk-hdr {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary); text-align: center;
+    padding: 4px 6px; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .viz-risk-row-lbl {
+    font-size: 11px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center;
+    justify-content: flex-end; text-align: right; padding-right: 6px; line-height: 1.25;
+  }
+  .viz-risk-cell {
+    border: 1px solid var(--border-subtle); border-radius: 10px; padding: 8px;
+    min-height: 68px; display: flex; flex-direction: column; gap: 5px; min-width: 0;
+    background: var(--bg-canvas);
+  }
+  .viz-risk-cell.sev-low { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.24); }
+  .viz-risk-cell.sev-med { background: rgba(245, 158, 11, 0.09); border-color: rgba(245, 158, 11, 0.28); }
+  .viz-risk-cell.sev-high { background: rgba(239, 68, 68, 0.09); border-color: rgba(239, 68, 68, 0.26); }
+  .viz-risk-cell.sev-crit { background: rgba(225, 29, 72, 0.13); border-color: rgba(225, 29, 72, 0.34); }
+  .viz-risk-chip {
+    font-size: 11px; line-height: 1.3; padding: 4px 6px; border-radius: 6px;
+    background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-primary);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default;
+  }
+  .viz-risk-empty { font-size: 11px; color: var(--text-muted); margin: auto; }
+  .viz-dep-svg-wrap {
+    width: 100%; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 12px;
+    background: var(--bg-canvas); padding: 10px;
+  }
+  .viz-dep-svg-wrap svg { display: block; width: 100%; min-width: 520px; height: auto; }
+  .viz-unsupported-note {
+    font-size: 12px; color: var(--text-secondary); padding: 8px 11px; border-radius: 10px;
+    background: var(--bg-shell); border: 1px dashed var(--border-strong); margin-bottom: 10px;
+  }
+
+  /* ===== Scope Snapshot Collapsed Optional Drafting Prompts ===== */
+  .sr-drafting-details {
+    border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-canvas);
+    padding: 10px 14px;
+  }
+  .sr-drafting-details > summary {
+    cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-primary);
+    user-select: none; list-style-position: inside;
+  }
+  .sr-drafting-body { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .sr-region-tabs {
+    display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 9999px;
+    background: var(--bg-shell); border: 1px solid var(--border-subtle); width: fit-content;
+  }
+  .sr-region-btn {
+    border: 0; background: transparent; color: var(--text-secondary); cursor: pointer;
+    padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+  }
+  .sr-region-btn.active {
+    background: var(--bg-card); color: var(--text-primary); font-weight: 600;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  .sr-prompt-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    padding: 7px 0; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px; color: var(--text-primary);
+  }
+  .sr-prompt-row:last-of-type { border-bottom: 0; }
+  .sr-status-pill {
+    flex-shrink: 0; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; white-space: nowrap;
+  }
+  .sr-status-pill.covered { background: rgba(16, 185, 129, 0.14); color: #065f46; }
+  .sr-status-pill.pending { background: var(--bg-shell); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+  [data-theme="dark"] .sr-status-pill.covered { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+  .ow-disclaimer {
+    margin: 12px 0 8px; padding: 8px 12px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+    background: var(--bg-canvas); border: 1px solid var(--border-subtle); color: var(--text-secondary);
+  }
+  .ow-section-label {
+    margin: 14px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--text-primary);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .ow-missed-chip {
+    display: inline-block; margin: 1px 4px 1px 0; padding: 1px 6px; border-radius: 5px; font-size: 11px;
+    background: rgba(225, 29, 72, 0.10); color: #9f1239; border: 1px solid rgba(225, 29, 72, 0.22);
+  }
+  [data-theme="dark"] .ow-missed-chip { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.30); }
+  .engine-attrib-bar {
+    margin-top: 6px; font-size: 11.5px; color: var(--text-muted); line-height: 1.45;
+  }
 </style>
 </head>
 <body>
@@ -4021,7 +4132,7 @@
       <div class="demo-head">
         <span class="how-eyebrow"><em>BriefReady</em> &rsaquo; Product Walkthrough</span>
         <h2>See the full end-to-end flow in 80 seconds.</h2>
-        <p>Watch BriefReady mask PII locally, lock verbatim quotes across all five delivery pillars, resize the Live Scope Canvas, block mid-project scope creep, and generate a tamper-evident SHA-256 Scope Record.</p>
+        <p>Watch BriefReady mask PII locally, lock verbatim quotes across all five delivery pillars, resize the Live Scope Canvas, block mid-project scope creep, and generate an integrity-checked SHA-256 Scope Snapshot.</p>
       </div>
       <div class="demo-stage-card">
         <div class="demo-video-frame">
@@ -4229,7 +4340,7 @@
       <div class="ws-main">
         <div class="section-head r3-panel">
           <h2>Scope Suite</h2>
-          <p>Scope Guard (mid-project change control), Scope Record (tamper-evident sign-off), and Open-World Intake (code-mixed briefs). Run a Brief Audit first to lock clauses.</p>
+          <p>Scope Guard (mid-project change control), Scope Snapshot (integrity-checked A/B confirmation), and Open-World Intake (code-mixed briefs). Run a Brief Audit first to lock clauses.</p>
         </div>
         <div class="section-head r2-panel">
           <h2>Audit Workspace</h2>
@@ -4354,21 +4465,21 @@
 
           <div class="panel r3-panel" id="ws-scope-record">
             <div class="panel-head">
-              <h3>Scope Record &mdash; Tamper-Evident Agreement of Record</h3>
-              <span class="ws-white-badge">Web Crypto SHA-256 + HMAC</span>
+              <h3>Scope Snapshot &mdash; Integrity-Checked Confirmation</h3>
+              <span class="ws-white-badge">Client-Side SHA-256 + HMAC</span>
             </div>
-            <p class="meta" style="margin:0 0 12px;">Locks your confirmed clauses into a SHA-256 hash, generates a stateless client A/B sign-off link (no database, secret stays in URL fragment), and exports an evidence-annexed Scope Record. <em>Evidence aid only &mdash; not legal advice.</em></p>
+            <p class="meta" style="margin:0 0 12px;">Hashes your confirmed clauses and generates a stateless client A/B confirmation link (secret stays in the URL fragment, zero server retention). <em>Lightweight accidental-edit integrity check &mdash; not identity proof, e-signature, or legal advice.</em></p>
             <div class="controls" style="margin-top:0;">
-              <button class="btn btn-white" id="srGenerate">Generate Scope Record &amp; Client Link &rsaquo;</button>
-              <button class="btn btn-ghost" id="srExportMd" style="display:none;">Export Scope Record (.md)</button>
+              <button class="btn btn-white" id="srGenerate">Generate Scope Snapshot &amp; Client Link &rsaquo;</button>
+              <button class="btn btn-ghost" id="srExportMd" style="display:none;">Export Snapshot (.md)</button>
             </div>
             <div id="srPanel" style="display:none;" class="sr-box">
               <div>
-                <div class="meta">Canonical Scope SHA-256 Hash:</div>
+                <div class="meta">Canonical Snapshot SHA-256 (accidental-edit check only):</div>
                 <div class="sr-hash" id="srHash"></div>
               </div>
               <div>
-                <div class="meta">Stateless Client Sign-Off Link (secret stays in URL <code>#record=</code> fragment, never sent to server):</div>
+                <div class="meta">Stateless Client Confirmation Link (URL <code>#record=</code> fragment; production teams should use DB-backed permalinks with auth):</div>
                 <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
                   <input id="srLink" readonly style="flex:1;min-width:240px;" />
                   <button type="button" class="btn btn-ghost" id="srCopyLink">Copy link</button>
@@ -4376,10 +4487,10 @@
                 </div>
               </div>
               <div style="border-top:1px solid var(--border-subtle);padding-top:12px;">
-                <div class="meta">Verify Client Decision Payload (paste the JSON returned by the client):</div>
+                <div class="meta">Check Client Decision Payload Integrity (paste the JSON returned by the client):</div>
                 <textarea id="srVerifyInput" style="min-height:68px;margin-top:6px;" placeholder='Paste client decision JSON here, e.g. {"choices":{...},"code":"..."}'></textarea>
                 <div class="controls" style="margin-top:8px;">
-                  <button type="button" class="btn btn-ghost" id="srVerifyBtn">Verify HMAC Decision Code</button>
+                  <button type="button" class="btn btn-ghost" id="srVerifyBtn">Check HMAC Integrity Code</button>
                   <span id="srVerifyStatus" class="meta"></span>
                 </div>
               </div>
@@ -4478,7 +4589,14 @@
                   <button type="button" class="btn btn-ghost" id="vizOpenAuditBtn" style="padding:6px 12px;font-size:12px;">Open in Brief Audit</button>
                 </div>
               </div>
-              <div class="meta" id="vizLoadedLabel" style="display:none;margin:-6px 0 0;"></div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div class="viz-view-bar" id="vizViewBar" role="tablist" aria-label="Canvas view">
+                  <button type="button" class="viz-view-btn active" data-canvas-view="map" role="tab" aria-selected="true">Scope Map</button>
+                  <button type="button" class="viz-view-btn" data-canvas-view="risk" role="tab" aria-selected="false">Risk Matrix</button>
+                  <button type="button" class="viz-view-btn" data-canvas-view="deps" role="tab" aria-selected="false">Dependencies</button>
+                </div>
+                <div class="meta" id="vizLoadedLabel" style="display:none;margin:0;"></div>
+              </div>
               <div id="vizCanvasBody"></div>
             </div>
           </div>
@@ -4543,7 +4661,7 @@
           <a href="/login">Sign In</a>
           <a href="/signup">Create Account</a>
           <a href="/api/health" target="_blank" rel="noopener">Engine Health</a>
-          <a href="/api/terms" target="_blank" rel="noopener">Required Terms Registry</a>
+          <a href="/api/terms" target="_blank" rel="noopener">Drafting Prompts JSON</a>
         </div>
       </div>
 
@@ -4915,13 +5033,20 @@ function badge(status) {
 
 /* ============ RENDER ============ */
 function render(data) {
+  const confirmedCount = data.items.filter(i => String(i.status||'missing').toLowerCase()==='confirmed').length;
+  const unclearCount = data.items.filter(i => String(i.status||'missing').toLowerCase()==='unclear').length;
+  const missingCount = data.items.filter(i => String(i.status||'missing').toLowerCase()==='missing').length;
+  const readyPillars = Number(data.readiness ?? Object.values(data.pillars || {}).filter((n) => n > 0).length);
+  const aiLabel = data.mode === 'llm-adversarial' ? (data.model || 'qwen4-35b-a3b') : 'Deterministic Rules';
   $('summary').innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
       <div class="meter" style="flex:1;"><div id="meterFill"></div></div>
-      <span class="meta">${data.readiness_pct}%</span>
+      <span class="meta" style="font-weight:600;color:var(--text-primary);">${data.readiness_pct}% (${readyPillars}/5 pillars)</span>
     </div>
-    <div>${Object.entries(data.pillars).map(([p, n]) => `<span class="pill ${n > 0 ? 'on' : ''}">${esc(p)}: ${n}</span>`).join('')}</div>
-    <div class="meta" style="margin-top:6px;">${data.items.length} findings &mdash; <span class="summary-ok">${data.items.filter(i => String(i.status||'missing').toLowerCase()==='confirmed').length} confirmed</span> &middot; ${data.items.filter(i => String(i.status||'missing').toLowerCase()==='unclear').length} unclear &middot; ${data.items.filter(i => String(i.status||'missing').toLowerCase()==='missing').length} missing</div>
+    <div class="meta" style="margin:0 0 6px;">Confirmed verbatim quotes per pillar:</div>
+    <div>${Object.entries(data.pillars).map(([p, n]) => `<span class="pill ${n > 0 ? 'on' : ''}">${esc(p)}: ${n} confirmed</span>`).join('')}</div>
+    <div class="meta" style="margin-top:8px;">Total: <strong>${data.items.length} findings</strong> &mdash; <span class="summary-ok">${confirmedCount} confirmed</span> &middot; ${unclearCount} unclear &middot; ${missingCount} missing</div>
+    <div class="engine-attrib-bar">AI: <strong>${esc(aiLabel)}</strong> (extraction &amp; Option A/B) &middot; Deterministic code: regex PII masking, substring Span-Lock, heuristic risk</div>
     ${data.llm_error ? `<p class="err">LLM error (fell back to deterministic): ${esc(data.llm_error)}</p>` : ''}
     ${data.pii_masked ? '<p class="meta">PII was masked before analysis.</p>' : ''}`;
 
@@ -5530,15 +5655,40 @@ $('srGenerate')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
     const termsRes = await fetch('/api/terms');
     const terms = await termsRes.json();
     const covered = new Set(clauses.map((c) => c.pillar));
-    $('srTermsBox').innerHTML = `<div class="meta" style="margin-bottom:6px;">Required-Terms Checklist (${esc(terms.disclaimer)})</div>` +
-      '<div class="sr-terms-grid">' + (terms.jurisdictions || []).map((j) =>
-        `<div class="sr-term-card"><h4>${esc(j.name)}</h4>` +
-        (j.checks || j.terms || []).map((t) => `<div>${covered.has(t.pillar) ? '✓' : '✕ [Missing]'} ${esc(t.label)}</div>`).join('') +
-        `<div class="meta" style="margin-top:6px;font-size:11px;">Source: ${esc(j.source)}</div></div>`
-      ).join('') + '</div>';
+    const list = terms.jurisdictions || [];
+    const defaultCode = terms.default_region || list[0]?.code || 'GENERAL';
+    const renderRegion = (code) => {
+      const j = list.find((x) => x.code === code) || list[0];
+      if (!j) return '';
+      return `<div class="meta" style="font-size:11.5px;margin-bottom:4px;">${esc(j.name)}</div>` +
+        (j.checks || j.terms || []).map((t) => {
+          const isCov = covered.has(t.pillar);
+          return `<div class="sr-prompt-row"><span>${esc(t.label)}</span><span class="sr-status-pill ${isCov ? 'covered' : 'pending'}">${isCov ? 'Mentioned in brief' : 'Not yet covered'}</span></div>`;
+        }).join('') +
+        `<div class="meta" style="margin-top:8px;font-size:11px;">${esc(j.source)}</div>`;
+    };
+    const regionBtns = list.map((j) =>
+      `<button type="button" class="sr-region-btn ${j.code === defaultCode ? 'active' : ''}" data-sr-region="${esc(j.code)}">${esc(j.code === 'GENERAL' ? 'General' : j.code === 'IN' ? 'India' : j.code === 'JP' ? 'Japan' : j.code)}</button>`
+    ).join('');
+    $('srTermsBox').innerHTML = `
+      <details class="sr-drafting-details">
+        <summary>Common Freelance Contract Prompts (Optional &mdash; Not Legal Advice)</summary>
+        <div class="sr-drafting-body">
+          <div class="meta" style="font-size:11.5px;">${esc(terms.disclaimer)}</div>
+          <div class="sr-region-tabs" role="tablist" aria-label="Drafting prompt preset">${regionBtns}</div>
+          <div id="srRegionContent">${renderRegion(defaultCode)}</div>
+        </div>
+      </details>`;
+    $('srTermsBox').querySelector('.sr-region-tabs')?.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-sr-region]');
+      if (!btn) return;
+      $('srTermsBox').querySelectorAll('.sr-region-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      const rc = $('srRegionContent');
+      if (rc) rc.innerHTML = renderRegion(btn.dataset.srRegion);
+    });
   } catch {}
   scrollToEl($('srPanel'), 'start');
-  toast('Scope Record & Client Sign-Off link generated');
+  toast('Scope Snapshot & client link generated');
 }, 180));
 
 function maskLocalPii(str) {
@@ -5603,9 +5753,28 @@ $('owRun')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Run
   scrollToEl($('owResult'), 'nearest');
   try {
     const d = await (await fetch('/api/benchmark')).json();
-    const rows = (d.codemix?.levels || []).map((l) =>
+    const cm = d.codemix || {};
+    const disc = cm.disclaimer || 'Author-written regression + adversarial stress probes — not an external third-party eval dataset.';
+    const rows = (cm.levels || []).map((l) =>
       `<tr><td>${l.mix_pct}%</td><td>${Math.round(l.grounded_precision * 100)}%</td><td>${Math.round(l.ambiguity_recall * 100)}%</td><td>${esc((l.detected_quotes || []).slice(0, 6).join(', '))}</td></tr>`).join('');
-    $('owResult').innerHTML = `<table class="ow-table"><thead><tr><th>Code-mixing</th><th>Grounded-quote precision</th><th>Ambiguity recall</th><th>Detected quotes (verbatim)</th></tr></thead><tbody>${rows}</tbody></table>`;
+    const adv = cm.adversarial || {};
+    const advRows = (adv.probes || []).map((p) => {
+      const missedHtml = (p.missed_ambiguities || []).length
+        ? p.missed_ambiguities.map((m) => `<span class="ow-missed-chip">${esc(m)}</span>`).join('')
+        : '<span class="summary-ok">None</span>';
+      return `<tr><td><strong>${esc(p.label)}</strong><br><span class="meta" style="font-size:11px;">&ldquo;${esc(p.text)}&rdquo;</span></td><td>${Math.round(p.grounded_precision * 100)}%</td><td>${Math.round(p.ambiguity_recall * 100)}%</td><td>${missedHtml}</td></tr>`;
+    }).join('');
+    const advHtml = advRows ? `
+      <div class="ow-section-label">
+        <span>Adversarial Held-Out Stress Cases (Noisy / Slang / Typos)</span>
+        <span class="meta">Avg Span-Lock Precision: <strong>${Math.round((adv.avg_precision ?? 1) * 100)}%</strong> &middot; Avg Regex Recall: <strong>${Math.round((adv.avg_recall ?? 0) * 100)}%</strong></span>
+      </div>
+      <table class="ow-table"><thead><tr><th>Stress Case</th><th>Span-Lock Precision</th><th>Regex Recall</th><th>Missed / Known Gaps</th></tr></thead><tbody>${advRows}</tbody></table>` : '';
+    $('owResult').innerHTML = `
+      <div class="ow-disclaimer">${esc(disc)}</div>
+      <div class="ow-section-label"><span>Core Code-Mix Regression Suite (0/25/50/75%)</span></div>
+      <table class="ow-table"><thead><tr><th>Code-mixing</th><th>Span-Lock Precision</th><th>Regex Recall</th><th>Detected quotes (verbatim)</th></tr></thead><tbody>${rows}</tbody></table>
+      ${advHtml}`;
     scrollToEl($('owResult'), 'nearest');
   } catch (err) {
     $('owResult').innerHTML = `<span class="err">✗ ${esc(err.message)}</span>`;
@@ -5622,8 +5791,8 @@ $('srVerifyBtn')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget
     const expected = await hmacHexBrowser(currentScopeRecord.secret, msg);
     const ok = expected === String(parsed.code || '').trim().toLowerCase();
     $('srVerifyStatus').innerHTML = ok
-      ? '<span class="lp-pill lp-pass">&check; HMAC Verified &mdash; Tamper-Free</span>'
-      : '<span class="badge b-blocker">Verification Failed &mdash; Tampered or Wrong Secret</span>';
+      ? '<span class="lp-pill lp-pass">&check; Integrity Check Passed (No edits detected)</span>'
+      : '<span class="badge b-blocker">Mismatch &mdash; Altered JSON or Wrong Link Secret</span>';
     scrollToEl($('srVerifyStatus'), 'nearest');
     if (ok) currentScopeRecord.verifiedPayload = parsed;
   } catch {
@@ -5635,10 +5804,10 @@ $('srExportMd')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
   if (!currentScopeRecord) return;
   const r = currentScopeRecord;
   const md = [
-    '# BriefReady — Tamper-Evident Scope Record',
+    '# BriefReady — Integrity-Checked Scope Snapshot',
     `Generated: ${r.created_at}`,
-    `Canonical Scope SHA-256: \`${r.scope_hash}\``,
-    r.verifiedPayload ? `Client Decision Code (HMAC Verified): \`${r.verifiedPayload.code}\`` : 'Client Decision Code: Pending verification',
+    `Canonical Snapshot SHA-256: \`${r.scope_hash}\``,
+    r.verifiedPayload ? `Client Decision Code (Integrity Verified): \`${r.verifiedPayload.code}\`` : 'Client Decision Code: Pending check',
     '',
     '## Clause-to-Verbatim-Evidence Annex',
     ...(r.clauses.length ? r.clauses.map((c, i) => `${i + 1}. **${c.pillar}** (${c.status}) — Source quote: \`"${c.source_quote}"\``) : ['- None confirmed yet']),
@@ -5646,7 +5815,7 @@ $('srExportMd')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
     '## Client A/B Choices',
     ...(r.verifiedPayload ? Object.entries(r.verifiedPayload.choices || {}).map(([q, ch]) => `- **"${q}"**: Option ${ch}`) : ['- Pending client selection']),
     '',
-    '_Note: Evidence aid only — makes no legal validity or e-signature claim._',
+    '_Note: Lightweight accidental-edit integrity check only — not identity proof, e-signature, or legal advice._',
   ].join('\n');
   download('briefready-scope-record.md', md, 'text/markdown');
   toast('Scope Record exported (.md)');
@@ -6231,7 +6400,7 @@ $('run').addEventListener('click', async () => {
       'Preparing your Span-Lock & 5-Pillar workspace…',
       'Initializing local client-side PII masking…',
       'Loading Two-Builder Skeptic & Option A/B checks…',
-      'Syncing Scope Guard & tamper-evident ledger…',
+      'Syncing Scope Guard & hours ledger…',
       'Opening your BriefReady Audit Workspace…',
     ];
     let stepIdx = 0;
@@ -6683,8 +6852,170 @@ $('run').addEventListener('click', async () => {
     pane.classList.add('is-opening-ltr');
   }
 
-  function renderScopeCanvas(audit, label) {
+  let currentCanvasView = 'map';
+  let lastCanvasAudit = null;
+  let lastCanvasLabel = '';
+  let lastCanvasNote = '';
+  const VIEW_LABELS = { map: 'Scope Map', risk: 'Risk Matrix', deps: 'Dependencies' };
+
+  function detectCanvasViewLocal(prompt) {
+    const low = String(prompt || '').toLowerCase();
+    if (/\b(risk\s*matrix|risk\s*map|heatmap|heat\s*map|impact\s*matrix|priority\s*matrix|risk\s*grid)\b/.test(low)) return { view: 'risk', unsupported: false };
+    if (/\b(dependenc(?:y|ies)|dep\s*graph|diagram|flow\s*chart|dag|node\s*graph|blockers?\s*graph|relationship)\b/.test(low)) return { view: 'deps', unsupported: false };
+    if (/\b(scope\s*map|kanban|board|pillar\s*breakdown|5[- ]pillar\s*gaps?)\b/.test(low)) return { view: 'map', unsupported: false };
+    if (/\b(gantt|pie\s*chart|bar\s*chart|line\s*chart|burndown|burn\s*down|timeline\s*chart|org\s*chart|erd|sequence\s*diagram|mind\s*map|chart|graph|visuali[sz]e)\b/.test(low)) {
+      return { view: null, unsupported: true };
+    }
+    return { view: null, unsupported: false };
+  }
+
+  function syncCanvasViewTabs() {
+    document.querySelectorAll('.viz-view-btn[data-canvas-view]').forEach((b) => {
+      const active = b.dataset.canvasView === currentCanvasView;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+  }
+
+  function renderRiskMatrixHtml(audit) {
+    const items = audit.items || [];
+    const impactOf = (pillar) => {
+      if (pillar === 'Timeline & Constraints' || pillar === 'Deliverable Artifact') return 0; // High
+      if (pillar === 'Functional Scope' || pillar === 'Definition of Done') return 1; // Medium
+      return 2; // Inputs & Ownership (Low-Med)
+    };
+    const statusIdxOf = (s) => {
+      const k = String(s || '').toLowerCase();
+      if (k === 'confirmed') return 0; // Low uncertainty
+      if (k === 'unclear') return 1;   // Medium
+      return 2;                        // Critical / Missing
+    };
+    const cells = [[[], [], []], [[], [], []], [[], [], []]];
+    for (const it of items) {
+      cells[impactOf(it.pillar)][statusIdxOf(it.status)].push(it);
+    }
+    const rowNames = ['High Impact', 'Med Impact', 'Low-Med'];
+    const sevMap = [
+      ['sev-low', 'sev-high', 'sev-crit'],
+      ['sev-low', 'sev-med', 'sev-high'],
+      ['sev-low', 'sev-med', 'sev-med'],
+    ];
+    let grid = `<div></div><div class="viz-risk-hdr">Confirmed (Low)</div><div class="viz-risk-hdr">Unclear A/B (Med)</div><div class="viz-risk-hdr">Missing (Crit)</div>`;
+    for (let r = 0; r < 3; r++) {
+      grid += `<div class="viz-risk-row-lbl">${rowNames[r]}</div>`;
+      for (let c = 0; c < 3; c++) {
+        const list = cells[r][c];
+        const inner = list.length
+          ? list.slice(0, 4).map((it) => {
+              const txt = it.source_quote ? `"${it.source_quote}"` : it.pillar;
+              const tip = `${it.pillar} (${it.status}): ${it.source_quote || 'Not mentioned yet'}`;
+              return `<div class="viz-risk-chip" title="${esc(tip)}">${esc(txt)}</div>`;
+            }).join('') + (list.length > 4 ? `<div class="meta" style="font-size:10.5px;">+${list.length - 4} more</div>` : '')
+          : `<span class="viz-risk-empty">&mdash;</span>`;
+        grid += `<div class="viz-risk-cell ${sevMap[r][c]}">${inner}</div>`;
+      }
+    }
+    return `
+      <div class="viz-art-card">
+        <div class="viz-risk-matrix-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:14px;color:var(--text-primary);">Impact &times; Uncertainty Risk Matrix</strong>
+            <span class="meta" style="font-size:11px;">${items.length} findings plotted</span>
+          </div>
+          <div class="viz-risk-grid">${grid}</div>
+          <div class="meta" style="font-size:11px;">Deterministic heuristic: pillar criticality &times; Span-Lock status (not a trained ML probability). Hover any chip for full quote.</div>
+        </div>
+      </div>`;
+  }
+
+  function renderDependencySvgHtml(audit) {
+    const pillarOrder = ['Deliverable Artifact', 'Functional Scope', 'Inputs & Ownership', 'Timeline & Constraints', 'Definition of Done'];
+    const items = audit.items || [];
+    const col1 = pillarOrder.map((name, idx) => {
+      const pItems = items.filter((i) => i.pillar === name);
+      const conf = pItems.filter((i) => String(i.status).toLowerCase() === 'confirmed').length;
+      const uncl = pItems.filter((i) => String(i.status).toLowerCase() === 'unclear').length;
+      const state = conf > 0 ? 'ok' : uncl > 0 ? 'warn' : 'miss';
+      const y = 38 + idx * 60;
+      const color = state === 'ok' ? '#10b981' : state === 'warn' ? '#f59e0b' : '#e11d48';
+      return { name, conf, uncl, state, color, x: 18, y, w: 182, h: 42 };
+    });
+    const confirmedItems = items.filter((i) => String(i.status).toLowerCase() === 'confirmed');
+    const unclearItems = items.filter((i) => String(i.status).toLowerCase() === 'unclear');
+    const missingItems = items.filter((i) => String(i.status).toLowerCase() === 'missing');
+    const gates = [
+      { id: 'locked', label: `Confirmed (${confirmedItems.length})`, sub: confirmedItems.length ? 'Verbatim quotes locked' : 'None confirmed yet', color: '#10b981', y: 66 },
+      { id: 'unclear', label: `Option A/B Gates (${unclearItems.length})`, sub: unclearItems.length ? 'Client choice needed' : 'No ambiguities', color: '#f59e0b', y: 158 },
+      { id: 'missing', label: `Missing Blockers (${missingItems.length})`, sub: missingItems.length ? 'Must resolve pre-quote' : 'All pillars covered', color: '#e11d48', y: 250 },
+    ];
+    const openCount = unclearItems.length + missingItems.length;
+    const ready = missingItems.length === 0 && unclearItems.length === 0 && confirmedItems.length > 0;
+    const kickColor = ready ? '#10b981' : missingItems.length > 0 ? '#e11d48' : '#f59e0b';
+    const H = 336;
+    const edges = [];
+    for (const p of col1) {
+      const target = p.state === 'ok' ? gates[0] : p.state === 'warn' ? gates[1] : gates[2];
+      const x1 = p.x + p.w, y1 = p.y + p.h / 2;
+      const x2 = 278, y2 = target.y + 26;
+      const mx = (x1 + x2) / 2;
+      edges.push(`<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${p.color}" stroke-opacity="0.58" stroke-width="1.8"/>`);
+    }
+    for (const g of gates) {
+      const x1 = 468, y1 = g.y + 26;
+      const x2 = 548, y2 = 178;
+      const mx = (x1 + x2) / 2;
+      const dashed = g.id === 'missing' && missingItems.length > 0 ? 'stroke-dasharray="4 3"' : '';
+      edges.push(`<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${g.color}" stroke-opacity="0.65" stroke-width="1.8" ${dashed}/>`);
+    }
+    const nodes1 = col1.map((p) => {
+      const short = p.name.replace(' & ', ' / ');
+      const sub = p.conf > 0 ? `${p.conf} confirmed` : p.uncl > 0 ? `${p.uncl} unclear` : 'Missing';
+      return `<g>
+        <rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="10" fill="var(--bg-card)" stroke="var(--border-subtle)" stroke-width="1"/>
+        <circle cx="${p.x + 14}" cy="${p.y + 21}" r="4.5" fill="${p.color}"/>
+        <text x="${p.x + 26}" y="${p.y + 18}" font-size="11.5" font-weight="600" fill="var(--text-primary)">${esc(short)}</text>
+        <text x="${p.x + 26}" y="${p.y + 33}" font-size="10.2" fill="var(--text-secondary)">${esc(sub)}</text>
+      </g>`;
+    }).join('');
+    const nodes2 = gates.map((g) => `<g>
+      <rect x="278" y="${g.y}" width="190" height="52" rx="12" fill="var(--bg-card)" stroke="${g.color}" stroke-opacity="0.55" stroke-width="1.4"/>
+      <text x="292" y="${g.y + 22}" font-size="12" font-weight="600" fill="var(--text-primary)">${esc(g.label)}</text>
+      <text x="292" y="${g.y + 39}" font-size="10.5" fill="var(--text-secondary)">${esc(g.sub)}</text>
+    </g>`).join('');
+    const node3 = `<g>
+      <rect x="548" y="142" width="188" height="72" rx="14" fill="var(--bg-card)" stroke="${kickColor}" stroke-width="1.8"/>
+      <circle cx="568" cy="168" r="5" fill="${kickColor}"/>
+      <text x="580" y="172" font-size="12.5" font-weight="600" fill="var(--text-primary)">Kickoff Gate</text>
+      <text x="562" y="195" font-size="11" fill="var(--text-secondary)">${ready ? 'Ready to quote &amp; start' : `Blocked &middot; ${openCount} open item${openCount === 1 ? '' : 's'}`}</text>
+    </g>`;
+    return `
+      <div class="viz-art-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+          <strong style="font-size:14px;color:var(--text-primary);">Scope Dependency Graph</strong>
+          <span class="meta" style="font-size:11px;">Pillars &rarr; Decision Gates &rarr; Kickoff</span>
+        </div>
+        <div class="viz-dep-svg-wrap">
+          <svg viewBox="0 0 756 ${H}" role="img" aria-label="Scope dependency graph">
+            <text x="18" y="20" font-size="10.5" font-weight="600" fill="var(--text-muted)">5 DELIVERY PILLARS</text>
+            <text x="278" y="20" font-size="10.5" font-weight="600" fill="var(--text-muted)">DECISION GATES</text>
+            <text x="548" y="20" font-size="10.5" font-weight="600" fill="var(--text-muted)">LAUNCH STATUS</text>
+            ${edges.join('')}
+            ${nodes1}
+            ${nodes2}
+            ${node3}
+          </svg>
+        </div>
+      </div>`;
+  }
+
+  function renderScopeCanvas(audit, label, viewOverride = null, note = '') {
     if (!canvasBody || !audit) return;
+    lastCanvasAudit = audit;
+    if (label !== undefined) lastCanvasLabel = label;
+    if (viewOverride && ['map', 'risk', 'deps'].includes(viewOverride)) currentCanvasView = viewOverride;
+    lastCanvasNote = note || '';
+    syncCanvasViewTabs();
+
     const wasHiddenOrClosed = !shell.classList.contains('has-canvas') || shell.classList.contains('canvas-hidden');
     shell.classList.add('has-canvas');
     if (wasHiddenOrClosed) triggerCanvasLtrOpen();
@@ -6697,12 +7028,17 @@ $('run').addEventListener('click', async () => {
     const confirmed = items.filter((i) => String(i.status).toLowerCase() === 'confirmed');
     const unclear = items.filter((i) => String(i.status).toLowerCase() === 'unclear');
     const missing = items.filter((i) => String(i.status).toLowerCase() === 'missing');
+    const titleStr = lastCanvasLabel || '5-Pillar Readiness & Completeness';
 
-    canvasBody.innerHTML = `
+    const noteHtml = lastCanvasNote
+      ? `<div class="viz-unsupported-note">${esc(lastCanvasNote)}</div>`
+      : '';
+
+    const summaryCard = `
       <div class="viz-art-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
-          <strong class="viz-canvas-title" title="${esc(label || '5-Pillar Readiness & Completeness')}">${esc(label || '5-Pillar Readiness & Completeness')}</strong>
-          <span class="ws-white-badge" style="flex-shrink:0;"><span class="ws-dot-green"></span>${confirmed.length} Locked &middot; ${unclear.length} Unclear &middot; ${missing.length} Missing</span>
+          <strong class="viz-canvas-title" title="${esc(titleStr)}">${esc(titleStr)}</strong>
+          <span class="ws-white-badge" style="flex-shrink:0;"><span class="ws-dot-green"></span>${confirmed.length} Confirmed &middot; ${unclear.length} Unclear &middot; ${missing.length} Missing</span>
         </div>
         <div class="viz-ring-grid">
           <svg width="96" height="96" viewBox="0 0 96 96" aria-label="${pct}% readiness">
@@ -6718,31 +7054,39 @@ $('run').addEventListener('click', async () => {
                 <div class="viz-bar-row">
                   <span style="color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</span>
                   <div class="viz-bar-track"><div class="viz-bar-fill ${count > 0 ? 'ok' : 'warn'}" style="width:0%;transition-delay:${idx * 45}ms;" data-target-width="${barPct}%"></div></div>
-                  <span style="text-align:right;font-weight:600;color:var(--text-primary);">${count} hit${count === 1 ? '' : 's'}</span>
+                  <span style="text-align:right;font-weight:600;color:var(--text-primary);">${count} conf.</span>
                 </div>`;
             }).join('')}
           </div>
         </div>
-      </div>
+      </div>`;
 
-      <div class="viz-art-card">
-        <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:10px;">Evidence-Locked Scope Map</div>
-        <div class="viz-map-cols">
-          <div class="viz-map-col">
-            <h4>Confirmed (${confirmed.length})</h4>
-            ${confirmed.length ? confirmed.map((i, idx) => `<div class="viz-map-item" style="--i:${idx}"><strong>${esc(i.pillar)}</strong><br>&ldquo;${esc(i.source_quote)}&rdquo;</div>`).join('') : '<div class="viz-map-item">No confirmed quotes yet.</div>'}
-          </div>
-          <div class="viz-map-col">
-            <h4>Unclear A/B (${unclear.length})</h4>
-            ${unclear.length ? unclear.map((i, idx) => `<div class="viz-map-item" style="--i:${idx}"><strong>${esc(i.pillar)}</strong><br>&ldquo;${esc(i.source_quote)}&rdquo;${i.option_a ? `<br>A: ${esc(i.option_a.replace(/^Option A:\s*/i, ''))}` : ''}${i.option_b ? `<br>B: ${esc(i.option_b.replace(/^Option B:\s*/i, ''))}` : ''}</div>`).join('') : '<div class="viz-map-item">No ambiguous claims.</div>'}
-          </div>
-          <div class="viz-map-col">
-            <h4>Missing Blockers (${missing.length})</h4>
-            ${missing.length ? missing.map((i, idx) => `<div class="viz-map-item" style="--i:${idx}"><strong>${esc(i.pillar)}</strong><br>[To be confirmed]</div>`).join('') : '<div class="viz-map-item">All 5 pillars covered.</div>'}
-          </div>
-        </div>
-      </div>
-    `;
+    const viewHtml = currentCanvasView === 'risk'
+      ? renderRiskMatrixHtml(audit)
+      : currentCanvasView === 'deps'
+        ? renderDependencySvgHtml(audit)
+        : `
+          <div class="viz-art-card">
+            <div style="font-size:14px;font-weight:500;color:var(--text-primary);margin-bottom:10px;">Evidence-Locked Scope Map</div>
+            <div class="viz-map-balanced">
+              <div class="viz-map-stack">
+                <div class="viz-map-col">
+                  <h4>Confirmed (${confirmed.length})</h4>
+                  ${confirmed.length ? confirmed.map((i, idx) => `<div class="viz-map-item" style="--i:${idx}"><strong>${esc(i.pillar)}</strong><br>&ldquo;${esc(i.source_quote)}&rdquo;</div>`).join('') : '<div class="viz-map-item">No confirmed quotes yet.</div>'}
+                </div>
+                <div class="viz-map-col">
+                  <h4>Missing Blockers (${missing.length})</h4>
+                  ${missing.length ? missing.map((i, idx) => `<div class="viz-map-item" style="--i:${idx}"><strong>${esc(i.pillar)}</strong><br>[To be confirmed]</div>`).join('') : '<div class="viz-map-item">All 5 pillars covered.</div>'}
+                </div>
+              </div>
+              <div class="viz-map-col">
+                <h4>Unclear A/B (${unclear.length})</h4>
+                ${unclear.length ? unclear.map((i, idx) => `<div class="viz-map-item" style="--i:${idx}"><strong>${esc(i.pillar)}</strong><br>&ldquo;${esc(i.source_quote)}&rdquo;${i.option_a ? `<br>A: ${esc(i.option_a.replace(/^Option A:\s*/i, ''))}` : ''}${i.option_b ? `<br>B: ${esc(i.option_b.replace(/^Option B:\s*/i, ''))}` : ''}</div>`).join('') : '<div class="viz-map-item">No ambiguous claims.</div>'}
+              </div>
+            </div>
+          </div>`;
+
+    canvasBody.innerHTML = noteHtml + summaryCard + viewHtml;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const ring = canvasBody.querySelector('.viz-ring-progress[data-target-offset]');
       if (ring) ring.style.strokeDashoffset = ring.dataset.targetOffset;
@@ -6751,6 +7095,12 @@ $('run').addEventListener('click', async () => {
       });
     }));
   }
+
+  $('vizViewBar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.viz-view-btn[data-canvas-view]');
+    if (!btn || !lastCanvasAudit) return;
+    renderScopeCanvas(lastCanvasAudit, lastCanvasLabel, btn.dataset.canvasView, '');
+  });
 
   function formatInlineMd(escapedText) {
     return escapedText
@@ -6844,6 +7194,8 @@ $('run').addEventListener('click', async () => {
     const s = String(txt || '').trim();
     const low = s.toLowerCase();
     const words = low ? low.split(/\s+/) : [];
+    const viewReq = detectCanvasViewLocal(s);
+    if (viewReq.view || viewReq.unsupported) return hasCtx ? 'task' : 'chat';
     const hasBriefSignals = /\b(build|website|web app|mobile app|app|landing|dashboard|ecommerce|commerce|booking|menu|login|payment|stripe|razorpay|budget|deadline|launch|timeline|weeks?|days?|month|pages?|screens?|client|revision|deliverable|features?|scope|brief|requirements?|need a|looking for|wants?|project)\b|₹|\$|€|£/i.test(low);
     const isGreetingOrChitChat =
       /^(hi|hii+|hello+|hey+|helo+|yo|sup|hola|namaste|good\s+(morning|afternoon|evening|night)|thanks|thank\s+you|thx|ok|okay|cool|nice|great|awesome|bye|goodbye|how\s+are\s+you|who\s+are\s+you|what\s+(can\s+you\s+do|is\s+this|are\s+you)|help(\s+me)?)\b[\s!?.]*$/i.test(low) ||
@@ -6889,7 +7241,33 @@ $('run').addEventListener('click', async () => {
       updateSendReady();
       return;
     }
+    const localViewReq = !hasExplicitBrief ? detectCanvasViewLocal(userPrompt) : { view: null, unsupported: false };
     const localIntent = classifyVizIntentLocal(userPrompt, !!existingCtx, hasExplicitBrief);
+
+    // Pure canvas view-switch or unsupported visual command with an existing brief -> NEVER overwrite or re-audit!
+    if (existingCtx && !hasExplicitBrief && (localViewReq.view || localViewReq.unsupported)) {
+      shell.classList.add('is-active');
+      tray?.classList.add('collapsed');
+      ctxBtn?.setAttribute('aria-expanded', 'false');
+      if (customPrompt === undefined) promptEl.value = '';
+      promptEl.style.height = 'auto';
+      updateSendReady();
+      setVizLoadedLabel(existingCtx.title || 'Active Audited Brief');
+      if (localViewReq.view) {
+        renderScopeCanvas(existingCtx.audit, existingCtx.title || 'Active Audited Brief', localViewReq.view, '');
+        thread.insertAdjacentHTML('beforeend', `<div class="viz-msg-user">${esc(userPrompt)}</div>
+          <div class="viz-turn-row">${buildMiniCubeHtml(false)}<div class="viz-msg-agent"><div style="font-size:13.5px;color:var(--text-primary);line-height:1.5;">Switched Live Scope Canvas to <strong>${esc(VIEW_LABELS[localViewReq.view])}</strong> using your active audited brief (${existingCtx.audit.readiness_pct ?? 0}% readiness). Your Scope Record was kept intact.</div></div></div>`);
+      } else {
+        const curLbl = VIEW_LABELS[currentCanvasView] || 'Scope Map';
+        const noteMsg = `Showing active audit in ${curLbl} — supported views: Scope Map, Risk Matrix, Dependencies.`;
+        renderScopeCanvas(existingCtx.audit, existingCtx.title || 'Active Audited Brief', currentCanvasView, noteMsg);
+        thread.insertAdjacentHTML('beforeend', `<div class="viz-msg-user">${esc(userPrompt)}</div>
+          <div class="viz-turn-row">${buildMiniCubeHtml(false)}<div class="viz-msg-agent"><div style="font-size:13.5px;color:var(--text-primary);line-height:1.5;">${esc(noteMsg)}</div></div></div>`);
+      }
+      startMiniCubeVideos(thread);
+      scrollToEl(thread.lastElementChild, 'end');
+      return;
+    }
 
     const qaContext = (!hasExplicitBrief && localIntent === 'task') ? existingCtx : null;
     const isChatMode = localIntent === 'chat';
@@ -7000,10 +7378,13 @@ $('run').addEventListener('click', async () => {
             render(data);
           }
           saveToHistory(data, sourceText);
-          renderScopeCanvas(data, maskLocalPii(userPrompt || snippetTitle));
+          renderScopeCanvas(data, maskLocalPii(userPrompt || snippetTitle), data.canvas_view || 'map', '');
         } else if (qaContext) {
           setVizLoadedLabel(qaContext.title || 'Loaded Scope Record');
-          renderScopeCanvas(qaContext.audit, qaContext.title || 'Loaded Scope Record');
+          const unNote = data.unsupported_view
+            ? `Showing active audit in ${VIEW_LABELS[currentCanvasView] || 'Scope Map'} — supported views: Scope Map, Risk Matrix, Dependencies.`
+            : '';
+          renderScopeCanvas(qaContext.audit, qaContext.title || 'Loaded Scope Record', data.canvas_view || currentCanvasView, unNote);
         }
 
         const effectiveData = isTask && qaContext ? qaContext.audit : data;
@@ -7375,6 +7756,11 @@ $('run').addEventListener('click', async () => {
 
   $('vizResetBtn')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Clearing…', () => {
     activeVizContext = null;
+    lastCanvasAudit = null;
+    lastCanvasLabel = '';
+    lastCanvasNote = '';
+    currentCanvasView = 'map';
+    syncCanvasViewTabs();
     setVizLoadedLabel('');
     shell.classList.remove('is-active', 'has-canvas', 'canvas-wide', 'canvas-hidden');
     setCanvasSizeMode('auto');

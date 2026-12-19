@@ -1,25 +1,38 @@
 {
-  "disclaimer": "Informational checklist only — not legal advice. Consult a qualified legal professional for enforceable contracts.",
+  "disclaimer": "Common freelance contract drafting prompts only — optional informational aid, not legal advice, compliance verification, or enforceable contract review.",
+  "default_region": "GENERAL",
   "jurisdictions": [
     {
-      "code": "IN",
-      "name": "India (General Practice & BSA / Contract Norms)",
-      "source": "Indian Contract Act principles & Indian law-firm commentary on freelance agreements / Section 65B BSA chat records",
+      "code": "GENERAL",
+      "name": "General Freelance Baseline (Region-Agnostic)",
+      "source": "Common independent-contractor project scoping practice (applicable across markets)",
       "terms": [
-        { "id": "in-deliverables", "pillar": "Deliverable Artifact", "label": "Explicit deliverables & acceptance criteria in writing" },
-        { "id": "in-timeline", "pillar": "Timeline & Constraints", "label": "Calendar delivery date & revision cap" },
-        { "id": "in-payment", "pillar": "Timeline & Constraints", "label": "Fee amount, milestone schedule & payment due window" },
-        { "id": "in-inputs", "pillar": "Inputs & Ownership", "label": "Client-supplied assets & IP ownership upon full payment" }
+        { "id": "gen-deliverables", "pillar": "Deliverable Artifact", "label": "Written list of concrete deliverables (pages, screens, or files)" },
+        { "id": "gen-scope", "pillar": "Functional Scope", "label": "Explicit in-scope features and out-of-scope boundaries" },
+        { "id": "gen-inputs", "pillar": "Inputs & Ownership", "label": "Client-supplied assets, accounts, and IP handoff expectations" },
+        { "id": "gen-timeline", "pillar": "Timeline & Constraints", "label": "Target delivery date, fee/milestone schedule, and budget cap" },
+        { "id": "gen-done", "pillar": "Definition of Done", "label": "Acceptance criteria and included revision-round cap" }
+      ]
+    },
+    {
+      "code": "IN",
+      "name": "India (Optional Regional Preset)",
+      "source": "General Indian freelance agreement conventions (informational summary; confirm with counsel)",
+      "terms": [
+        { "id": "in-deliverables", "pillar": "Deliverable Artifact", "label": "Written deliverables & acceptance criteria" },
+        { "id": "in-timeline", "pillar": "Timeline & Constraints", "label": "Delivery date, revision cap & milestone payment window" },
+        { "id": "in-payment", "pillar": "Timeline & Constraints", "label": "Currency/GST note, advance & final payment trigger" },
+        { "id": "in-inputs", "pillar": "Inputs & Ownership", "label": "Client assets & IP transfer condition on full payment" }
       ]
     },
     {
       "code": "JP",
-      "name": "Japan (Freelance Act — effective 1 Nov 2024)",
-      "source": "Japan Act on Ensuring Proper Transactions Involving Specified Entrusted Business Operators (Freelance Act, law-firm summaries)",
+      "name": "Japan (Optional Regional Preset)",
+      "source": "General Japanese freelance written-terms conventions (informational summary; confirm with counsel)",
       "terms": [
         { "id": "jp-written-scope", "pillar": "Deliverable Artifact", "label": "Written statement of work / scope of services" },
-        { "id": "jp-payment-60d", "pillar": "Timeline & Constraints", "label": "Payment amount & payment date within 60 days of receipt" },
-        { "id": "jp-retention", "pillar": "Definition of Done", "label": "Written record retained for at least 4 years" }
+        { "id": "jp-payment-60d", "pillar": "Timeline & Constraints", "label": "Payment amount & target payout date (often within 60 days of receipt)" },
+        { "id": "jp-retention", "pillar": "Definition of Done", "label": "Archivable written record of scope & completion criteria" }
       ]
     }
   ]

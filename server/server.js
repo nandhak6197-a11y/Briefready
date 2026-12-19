@@ -405,9 +405,24 @@ RULES:
 const VIZ_CHAT_SYSTEM = `You are BriefReady's friendly workspace assistant.
 Reply concisely in 1-2 sentences. If the user greets you or asks generally what you do, explain cleanly that you can classify and audit client briefs across 5 delivery pillars, run task-based scope checks, or draft client follow-up questions. Do not invent or fabricate any client project data.`;
 
+function detectCanvasView(prompt) {
+  const low = String(prompt || '').toLowerCase();
+  if (/\b(risk\s*matrix|risk\s*map|heatmap|heat\s*map|impact\s*matrix|priority\s*matrix|risk\s*grid)\b/.test(low)) return { view: 'risk', unsupported: false };
+  if (/\b(dependenc(?:y|ies)|dep\s*graph|diagram|flow\s*chart|dag|node\s*graph|blockers?\s*graph|relationship)\b/.test(low)) return { view: 'deps', unsupported: false };
+  if (/\b(scope\s*map|kanban|board|pillar\s*breakdown|5[- ]pillar\s*gaps?)\b/.test(low)) return { view: 'map', unsupported: false };
+  if (/\b(gantt|pie\s*chart|bar\s*chart|line\s*chart|burndown|burn\s*down|timeline\s*chart|org\s*chart|erd|sequence\s*diagram|mind\s*map|chart|graph|visuali[sz]e)\b/.test(low)) {
+    return { view: null, unsupported: true };
+  }
+  return { view: null, unsupported: false };
+}
+
 function classifyVizIntent(prompt, { hasExistingAudit = false, hasBriefText = false } = {}) {
   const p = String(prompt || '').trim();
   const lower = p.toLowerCase();
+  const viewReq = detectCanvasView(p);
+  if ((viewReq.view || viewReq.unsupported) && !hasBriefText) {
+    return hasExistingAudit ? 'task' : 'chat';
+  }
   if (!hasBriefText && !hasExistingAudit && p.length < 90) {
     if (/^(hi|hello|hey|yo|hiya|good\s*(morning|afternoon|evening)|thanks?|thank you|ok|okay|cool|nice|sup|what'?s up)[!.,\s]*$/i.test(lower)) {
       return 'chat';
@@ -447,15 +462,21 @@ function buildVizSummaryPrompt(prompt, auditResult, briefExcerpt = '') {
   })}`;
 }
 
-function deterministicVizFallback(auditResult, intent = 'project') {
+function deterministicVizFallback(auditResult, intent = 'project', canvasViewInfo = null) {
   if (intent === 'chat') {
-    return 'Hi! Paste a client brief or attach a file for a full 5-pillar Project audit, or ask a focused Task like "list missing blockers" or "draft client questions".';
+    if (canvasViewInfo?.view || canvasViewInfo?.unsupported) {
+      return 'Load or paste a client brief first, then switch between Scope Map, Risk Matrix, and Dependencies in Live Scope Canvas.';
+    }
+    return 'Hi! Paste a client brief or attach a file for a full 5-pillar Project audit, or ask a focused Task like "list missing blockers", "risk matrix", or "dependencies".';
   }
   const items = auditResult?.items || [];
   const confirmed = items.filter((i) => i.status === 'Confirmed');
   const unclear = items.filter((i) => i.status === 'Unclear');
   const missing = auditResult?.missing_pillars || [];
   if (intent === 'task') {
+    if (canvasViewInfo?.unsupported) {
+      return `Showing active audit (${auditResult?.readiness_pct ?? 0}% readiness) — supported canvas views are **Scope Map**, **Risk Matrix**, and **Dependencies**. Use the tabs above the canvas to switch views.`;
+    }
     const qLines = (auditResult?.questions || []).slice(0, 3).map((q, idx) => `${idx + 1}. [${q.rank}] ${q.pillar}: ${q.question}`).join('\n');
     return `Task summary (${auditResult?.readiness_pct ?? 0}% readiness):\n• Locked claims: ${confirmed.length}\n• Ambiguous items: ${unclear.length}\n• Missing blockers: ${missing.join(', ') || 'None'}\n${qLines ? `\nTop follow-up actions:\n${qLines}` : ''}`;
   }
@@ -469,10 +490,13 @@ async function handleVisualize(req, res, url) {
   const rawText = String(body.text ?? body.brief_text ?? '');
   const rawPrompt = String(body.prompt ?? '');
   const prompt = maskPII(rawPrompt || 'Visualize 5-pillar gaps & locked scope.');
+  const hasBriefText = !!rawText.trim() && rawText.trim() !== prompt.trim();
+  const canvasViewInfo = detectCanvasView(prompt);
+  const canvas_view = canvasViewInfo.view;
   const requestedIntent = ['chat', 'task', 'project'].includes(body.intent) ? body.intent : null;
   const intent = requestedIntent || classifyVizIntent(prompt, {
     hasExistingAudit: !!existingAudit,
-    hasBriefText: !!rawText.trim() && rawText.trim() !== prompt.trim(),
+    hasBriefText,
   });
   const text = rawText.trim() ? rawText : (intent === 'project' && rawPrompt.trim() ? rawPrompt : '');
 
@@ -493,7 +517,9 @@ async function handleVisualize(req, res, url) {
   if (!stream) {
     const auditResult = intent === 'chat' ? null : (existingAudit || (await runAuditPipeline(text, body.use_llm !== false)));
     let agent_reply = null;
-    if (cfgs.length && body.use_llm !== false) {
+    if (!hasBriefText && (canvasViewInfo.view || canvasViewInfo.unsupported) && intent === 'chat') {
+      agent_reply = deterministicVizFallback(null, 'chat', canvasViewInfo);
+    } else if (cfgs.length && body.use_llm !== false) {
       const userContent = makePromptPayload(auditResult);
       for (const cfg of cfgs) {
         try {
@@ -504,8 +530,15 @@ async function handleVisualize(req, res, url) {
         }
       }
     }
-    if (!agent_reply) agent_reply = deterministicVizFallback(auditResult, intent);
-    return json(res, 200, { ...(auditResult || { ok: true, mode: cfgs.length && body.use_llm !== false ? 'llm-adversarial' : 'deterministic', model: cfgs[0]?.model || null }), intent, qa_mode: !!existingAudit, agent_reply });
+    if (!agent_reply) agent_reply = deterministicVizFallback(auditResult, intent, canvasViewInfo);
+    return json(res, 200, {
+      ...(auditResult || { ok: true, mode: cfgs.length && body.use_llm !== false ? 'llm-adversarial' : 'deterministic', model: cfgs[0]?.model || null }),
+      intent,
+      canvas_view,
+      unsupported_view: canvasViewInfo.unsupported,
+      qa_mode: !!existingAudit,
+      agent_reply,
+    });
   }
 
   const stopHeartbeat = startSSE(res);
@@ -515,11 +548,14 @@ async function handleVisualize(req, res, url) {
       auditResult = existingAudit
         ? (sendSSE(res, 'stage', { stage: 'spanlock', label: 'Grounded on loaded Scope Record…' }), existingAudit)
         : await runAuditPipeline(text, body.use_llm !== false, (ev) => sendSSE(res, 'stage', ev));
-      sendSSE(res, 'audit', { ...auditResult, intent, qa_mode: !!existingAudit });
+      sendSSE(res, 'audit', { ...auditResult, intent, canvas_view, unsupported_view: canvasViewInfo.unsupported, qa_mode: !!existingAudit });
     }
 
     let agent_reply = '';
-    if (cfgs.length && body.use_llm !== false) {
+    if (!hasBriefText && (canvasViewInfo.view || canvasViewInfo.unsupported) && intent === 'chat') {
+      agent_reply = deterministicVizFallback(null, 'chat', canvasViewInfo);
+      sendSSE(res, 'delta', { delta: agent_reply });
+    } else if (cfgs.length && body.use_llm !== false) {
       sendSSE(res, 'stage', { stage: 'streaming', provider: cfgs[0].provider, model: cfgs[0].model, intent });
       const userContent = makePromptPayload(auditResult);
       const streamStart = Date.now();
@@ -543,11 +579,11 @@ async function handleVisualize(req, res, url) {
       }
     }
     if (!agent_reply) {
-      agent_reply = deterministicVizFallback(auditResult, intent);
+      agent_reply = deterministicVizFallback(auditResult, intent, canvasViewInfo);
       sendSSE(res, 'delta', { delta: agent_reply });
     }
     const baseOut = auditResult || { ok: true, mode: cfgs.length && body.use_llm !== false ? 'llm-adversarial' : 'deterministic', model: cfgs[0]?.model || null };
-    sendSSE(res, 'done', { ...baseOut, intent, qa_mode: !!existingAudit, agent_reply });
+    sendSSE(res, 'done', { ...baseOut, intent, canvas_view, unsupported_view: canvasViewInfo.unsupported, qa_mode: !!existingAudit, agent_reply });
   } catch (err) {
     sendSSE(res, 'error', { error: String(err.message || err) });
   } finally {
