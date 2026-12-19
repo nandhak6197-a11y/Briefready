@@ -3180,7 +3180,18 @@
     display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
   }
   .viz-context-tray.collapsed { display: none; }
-  .viz-shell.is-active .viz-context-tray { display: none; }
+  .viz-shell.is-active .viz-context-tray:not(.collapsed) {
+    position: absolute; bottom: calc(100% - 4px); left: 0; right: 0; z-index: 40;
+    margin: 0; padding: 14px; border-radius: 16px;
+    background: var(--bg-card); border: 1px solid var(--border-strong);
+    box-shadow: 0 18px 42px -12px rgba(15, 23, 42, 0.22);
+    max-height: 260px; overflow-y: auto; align-items: stretch; text-align: left;
+  }
+  [data-theme="dark"] .viz-shell.is-active .viz-context-tray:not(.collapsed) {
+    background: #141418; border-color: var(--border-strong);
+    box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.62);
+  }
+  .viz-shell.is-active .viz-context-tray.collapsed { display: none; }
   .viz-tray-empty { font-size: 13px; color: var(--text-secondary); margin: 0; }
   .viz-history-list { width: 100%; display: flex; flex-direction: column; gap: 6px; text-align: left; }
   .viz-history-item {
@@ -3201,14 +3212,15 @@
     display: flex; align-items: flex-start; gap: 12px; width: 100%;
   }
   .viz-turn-row .viz-msg-agent {
-    flex: 1 1 auto; min-width: 0;
+    flex: 1 1 auto; min-width: 0; max-width: 100%;
   }
   .viz-msg-agent {
     background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px;
     padding: 14px 16px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 10px;
+    min-width: 0; max-width: 100%;
   }
   .viz-agent-body {
-    display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    display: flex; flex-direction: column; gap: 8px; min-width: 0; max-width: 100%;
   }
 
   /* Floating 5-Layer 3D Live-Video Rubik's Cube Indicator (exact 30px / 6px symmetric geometry, crisp anti-aliased edges) */
@@ -3324,7 +3336,8 @@
     background: var(--bg-shell); border: 1px solid var(--border-subtle);
     color: var(--text-secondary); font-weight: 500;
   }
-  .viz-stream-text { font-size: 13.5px; line-height: 1.58; color: var(--text-primary); }
+  .viz-stream-text { font-size: 13.5px; line-height: 1.58; color: var(--text-primary); min-width: 0; max-width: 100%; }
+  .viz-md { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .viz-md h2, .viz-md h3, .viz-md h4 { margin: 10px 0 5px; font-weight: 600; color: var(--text-primary); line-height: 1.3; letter-spacing: -0.015em; }
   .viz-md h2 { font-size: 15px; } .viz-md h3 { font-size: 14px; } .viz-md h4 { font-size: 13.5px; }
   .viz-md > :first-child { margin-top: 0; } .viz-md > :last-child { margin-bottom: 0; }
@@ -3334,10 +3347,10 @@
   .viz-md hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 10px 0; }
   .viz-md blockquote { margin: 6px 0 8px; padding: 6px 12px; border-left: 2.5px solid var(--border-strong); background: var(--bg-shell); border-radius: 0 8px 8px 0; color: var(--text-secondary); }
   .viz-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; padding: 1px 5px; border-radius: 5px; background: var(--bg-shell); }
-  .viz-md-table-wrap { overflow-x: auto; margin: 8px 0; border: 1px solid var(--border-subtle); border-radius: 10px; }
-  .viz-md table { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.4; }
-  .viz-md th, .viz-md td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
-  .viz-md th { background: var(--bg-shell); font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+  .viz-md-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 8px 0; border: 1px solid var(--border-subtle); border-radius: 10px; }
+  .viz-md table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.4; }
+  .viz-md th, .viz-md td { padding: 7px 9px; text-align: left; border-bottom: 1px solid var(--border-subtle); vertical-align: top; overflow-wrap: break-word; word-break: normal; }
+  .viz-md th { background: var(--bg-shell); font-weight: 600; color: var(--text-primary); }
   .viz-md tr:last-child td { border-bottom: 0; }
   .viz-stream-cursor {
     display: inline-block; width: 7px; height: 14px; margin-left: 3px; vertical-align: -2px;
@@ -4935,6 +4948,7 @@ const EMPTY_RESULTS_HTML = `<div class="findings-columns">
 
 function clearResults() {
   lastAudit = null;
+  try { localStorage.removeItem('briefready_active_audit'); } catch {}
   $('results').innerHTML = EMPTY_RESULTS_HTML;
   $('summary').innerHTML = '';
   $('questions').innerHTML = '<p class="meta" style="margin:0;">Run an audit to generate Blocker-first client questions.</p>';
@@ -5140,6 +5154,24 @@ document.addEventListener('keydown', (e) => {
 
 /* ============ EXPORT HELPERS ============ */
 let lastAudit = null;
+const ACTIVE_AUDIT_KEY = 'briefready_active_audit';
+function persistActiveAudit(audit) {
+  if (!audit || !Array.isArray(audit.items)) return;
+  try { localStorage.setItem(ACTIVE_AUDIT_KEY, JSON.stringify(audit)); } catch {}
+}
+function getActiveScopeAudit() {
+  if (lastAudit && Array.isArray(lastAudit.items)) return lastAudit;
+  if (window.__activeVizAudit && Array.isArray(window.__activeVizAudit.items)) return window.__activeVizAudit;
+  try {
+    const saved = JSON.parse(localStorage.getItem(ACTIVE_AUDIT_KEY) || 'null');
+    if (saved && Array.isArray(saved.items)) return saved;
+  } catch {}
+  try {
+    const hist = JSON.parse(localStorage.getItem('briefready_viz_history') || '[]');
+    if (Array.isArray(hist) && hist[0]?.audit && Array.isArray(hist[0].audit.items)) return hist[0].audit;
+  } catch {}
+  return null;
+}
 function download(filename, content, type) {
   const blob = new Blob([content], { type });
   const url = URL.createObjectURL(blob);
@@ -5186,7 +5218,8 @@ $('sgSample')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, '
 $('sgRun')?.addEventListener('click', async () => {
   const followup_text = $('sgInput')?.value || '';
   if (!followup_text.trim()) { toast('Paste a follow-up message first'); return; }
-  const locked_clauses = (lastAudit?.items || [])
+  const activeAudit = getActiveScopeAudit();
+  const locked_clauses = (activeAudit?.items || [])
     .filter((it) => it.status === 'Confirmed' && it.span_locked !== false)
     .map((it, i) => ({ id: i + 1, pillar: it.pillar, source_quote: it.source_quote, text: it.note || it.source_quote }));
   const rawRate = Number($('sgRate')?.value || 0);
@@ -5300,15 +5333,17 @@ function b64uDecode(str) {
 
 let currentScopeRecord = null;
 $('srGenerate')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget, 'Signing…', async () => {
-  if (!lastAudit) { toast('Run an audit above first'); return; }
-  const clauses = (lastAudit.items || [])
+  const activeAudit = getActiveScopeAudit();
+  if (!activeAudit) { toast('Run an audit above first'); return; }
+  lastAudit = activeAudit;
+  const clauses = (activeAudit.items || [])
     .filter((it) => it.status === 'Confirmed' && it.span_locked !== false)
     .map((it) => ({ pillar: it.pillar, status: 'Confirmed', summary: it.note || it.source_quote, source_quote: it.source_quote }));
-  const unclearQs = (lastAudit.items || [])
+  const unclearQs = (activeAudit.items || [])
     .filter((it) => it.status === 'Unclear' && it.source_quote && it.option_a && it.option_b)
     .slice(0, 5)
     .map((it) => ({ pillar: it.pillar, quote: it.source_quote, a: it.option_a, b: it.option_b }));
-  const canonical = { version: 1, clauses, missing_pillars: [...(lastAudit.missing_pillars || [])].sort() };
+  const canonical = { version: 1, clauses, missing_pillars: [...(activeAudit.missing_pillars || [])].sort() };
   const scope_hash = await sha256HexBrowser(canonicalJson(canonical));
   const rand = new Uint8Array(16); crypto.getRandomValues(rand);
   const secret = [...rand].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -5596,6 +5631,7 @@ $('run').addEventListener('click', async () => {
     });
     if (!data) throw new Error('Stream completed without audit payload');
     lastAudit = data;
+    persistActiveAudit(data);
 
     lightStage(3);
     render(data);
@@ -5800,8 +5836,12 @@ $('run').addEventListener('click', async () => {
     setRailCollapsed(!document.body.classList.contains('ws-rail-collapsed'));
   });
   function applyTabDom(t, preferredHref) {
+    const prevTab = document.body.dataset.tab;
     document.body.dataset.tab = t;
     setRailCollapsed(t === 'viz');
+    if (prevTab && prevTab !== t && (!preferredHref || preferredHref === '#vizShell' || preferredHref === '#ws-audit' || preferredHref === '#ws-scope-guard')) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
     document.querySelectorAll('.nav-tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === t));
     if (preferredHref) {
       setActiveRailHref(preferredHref);
@@ -5828,6 +5868,7 @@ $('run').addEventListener('click', async () => {
       el.classList.add('is-visible');
     });
     if (t === 'viz') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
       requestAnimationFrame(() => {
         document.querySelectorAll('.viz-face-vid').forEach((ov) => {
           if (!ov.getAttribute('src') && ov.dataset.src) ov.src = ov.dataset.src;
@@ -5868,7 +5909,7 @@ $('run').addEventListener('click', async () => {
   window.addEventListener('resize', updateGlider, { passive: true });
   document.querySelectorAll('.nav-tab').forEach((b) => b.addEventListener('click', () => {
     setTab(b.dataset.tab, true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }));
   function renderAuthNav() {
     const u = getStoredUser();
@@ -6665,6 +6706,8 @@ $('run').addEventListener('click', async () => {
     if (unextractedOnly) {
       const reasons = attachments.map((a) => `${a.name}: ${a.extractNote || 'No embedded text layer found.'}`).join(' ');
       shell.classList.add('is-active');
+      tray?.classList.add('collapsed');
+      ctxBtn?.setAttribute('aria-expanded', 'false');
       thread.insertAdjacentHTML('beforeend', `<div class="viz-msg-user">${esc(userPrompt || 'Attached file')}<div style="font-size:11.5px;opacity:0.8;margin-top:6px;">Attached: ${attachments.map((a) => esc(a.name)).join(', ')}</div></div>`);
       const row = document.createElement('div');
       row.className = 'viz-turn-row';
@@ -6697,6 +6740,8 @@ $('run').addEventListener('click', async () => {
     promptEl.style.height = 'auto';
 
     shell.classList.add('is-active');
+    tray?.classList.add('collapsed');
+    ctxBtn?.setAttribute('aria-expanded', 'false');
     const attNote = turnAttachments.length
       ? `<div style="font-size:11.5px;opacity:0.8;margin-top:6px;">Attached: ${turnAttachments.map((a) => esc(a.name)).join(', ')}</div>`
       : '';
@@ -6779,9 +6824,11 @@ $('run').addEventListener('click', async () => {
           const maskedSource = maskLocalPii(String(sourceText || '').trim());
           const snippetTitle = maskedSource.split(/\s+/).slice(0, 8).join(' ') || 'Visualized Brief';
           activeVizContext = { audit: data, rawText: maskedSource, title: snippetTitle };
+          window.__activeVizAudit = data;
           setVizLoadedLabel(snippetTitle);
           if (!lastAudit) {
             lastAudit = data;
+            persistActiveAudit(data);
             if ($('input') && !briefTextOverride) $('input').value = sourceText;
             render(data);
           }
@@ -6950,9 +6997,17 @@ $('run').addEventListener('click', async () => {
     if (rm) removeAttachment(rm.dataset.rmAtt);
   });
 
-  ctxBtn?.addEventListener('click', () => {
+  ctxBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
     const collapsed = tray?.classList.toggle('collapsed');
     ctxBtn.setAttribute('aria-expanded', String(!collapsed));
+  });
+  document.addEventListener('click', (e) => {
+    if (!shell.classList.contains('is-active') || !tray || tray.classList.contains('collapsed')) return;
+    if (!e.target.closest('#vizContextTray') && !e.target.closest('#vizContextBtn')) {
+      tray.classList.add('collapsed');
+      ctxBtn?.setAttribute('aria-expanded', 'false');
+    }
   });
   $('vizImportBtn')?.addEventListener('click', () => $('vizFileDoc')?.click());
   histList?.addEventListener('click', (e) => {
@@ -6961,8 +7016,11 @@ $('run').addEventListener('click', async () => {
     const hit = loadHistory().find((h) => String(h.id) === item.dataset.histId);
     if (!hit) return;
     activeVizContext = { audit: hit.audit, rawText: hit.rawText, title: hit.title };
+    window.__activeVizAudit = hit.audit;
     setVizLoadedLabel(hit.title);
     shell.classList.add('is-active');
+    tray?.classList.add('collapsed');
+    ctxBtn?.setAttribute('aria-expanded', 'false');
     thread.innerHTML = `<div class="viz-msg-user">Visualize saved brief: ${esc(hit.title)}</div>
       <div class="viz-turn-row">${buildMiniCubeHtml(false)}<div class="viz-msg-agent"><div style="font-size:13.5px;color:var(--text-primary);line-height:1.5;">Loaded saved Scope Record (<strong>${hit.readiness_pct}% ready &middot; ${hit.confirmed} locked</strong>) into Live Scope Canvas. Ask follow-up questions below without overwriting your active Scope Guard clauses, or click <strong>Lock as Active Scope</strong>.</div></div></div>`;
     startMiniCubeVideos(thread);
@@ -6990,6 +7048,7 @@ $('run').addEventListener('click', async () => {
       return;
     }
     lastAudit = activeVizContext.audit;
+    persistActiveAudit(lastAudit);
     if ($('input') && activeVizContext.rawText) $('input').value = activeVizContext.rawText;
     render(lastAudit);
     toast('Locked as Active Scope Record');
