@@ -1793,6 +1793,18 @@
     border: 1px solid var(--border-subtle) !important; border-radius: var(--radius-shell) !important;
     box-shadow: var(--shadow-shell) !important;
   }
+  body.client-signoff #srClientView #srClientBackBtn,
+  body.client-signoff #srClientView .btn-ghost {
+    color: var(--text-primary) !important;
+    background: var(--bg-shell) !important;
+    border: 1px solid var(--border-strong) !important;
+    font-weight: 500 !important;
+  }
+  body.client-signoff #srClientView #srClientBackBtn:hover,
+  body.client-signoff #srClientView .btn-ghost:hover {
+    background: var(--bg-canvas) !important;
+    border-color: var(--text-secondary) !important;
+  }
   body.authed[data-tab="r2"] .r3-panel,
   body.authed[data-tab="r2"] .viz-panel { display: none !important; }
   body.authed[data-tab="r3"] .r2-panel,
@@ -5666,7 +5678,12 @@ $('srGenerate')?.addEventListener('click', (e) => withBtnLoader(e.currentTarget,
   const unclearQs = (activeAudit.items || [])
     .filter((it) => it.status === 'Unclear' && it.source_quote && it.option_a && it.option_b)
     .slice(0, 5)
-    .map((it) => ({ pillar: it.pillar, quote: it.source_quote, a: it.option_a, b: it.option_b }));
+    .map((it) => ({
+      pillar: it.pillar,
+      quote: it.source_quote,
+      a: String(it.option_a).replace(/^Option\s+A\s*:\s*/i, '').trim(),
+      b: String(it.option_b).replace(/^Option\s+B\s*:\s*/i, '').trim(),
+    }));
   const canonical = { version: 1, clauses, missing_pillars: [...(activeAudit.missing_pillars || [])].sort() };
   const scope_hash = await sha256HexBrowser(canonicalJson(canonical));
   const rand = new Uint8Array(16); crypto.getRandomValues(rand);
@@ -5889,8 +5906,8 @@ function checkClientRecordFragment() {
         <div style="margin-bottom:14px;padding:14px;background:var(--bg-shell);border:1px solid var(--border-subtle);border-radius:12px;">
           <div style="font-size:12.5px;color:var(--text-secondary);margin-bottom:8px;">${idx + 1}. <strong style="color:var(--text-primary);">${esc(q.pillar)}</strong> &mdash; “${esc(q.quote)}”</div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="A">${esc(q.a)}</button>
-            <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="B">${esc(q.b)}</button>
+            <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="A">${esc(String(q.a || '').replace(/^Option\s+A\s*:\s*/i, '').trim())}</button>
+            <button type="button" class="sr-opt-btn" data-q="${esc(q.quote)}" data-opt="B">${esc(String(q.b || '').replace(/^Option\s+B\s*:\s*/i, '').trim())}</button>
           </div>
         </div>`).join('') : '<p class="meta">No open A/B questions — ready to confirm snapshot.</p>'}
       <button type="button" class="btn btn-white" id="srSignBtn">Generate Integrity Decision Code &rsaquo;</button>
