@@ -3727,9 +3727,9 @@
     padding: 2px 4px 4px;
   }
   .demo-chap-btn {
-    display: inline-flex; align-items: center; gap: 7px;
-    padding: 7px 13px; border-radius: 9999px; cursor: pointer;
-    font-size: 12.5px; font-weight: 500; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 9999px; cursor: pointer;
+    font-size: 12px; font-weight: 500; font-family: inherit;
     color: var(--text-secondary);
     background: linear-gradient(180deg, #fafafb 0%, #efeff2 100%);
     border: 1px solid rgba(15, 23, 42, 0.11);
@@ -7446,16 +7446,26 @@ $('run').addEventListener('click', async () => {
       const btn = e.target.closest('.demo-chap-btn[data-seek]');
       if (!btn) return;
       const sec = Number(btn.dataset.seek || 0);
-      if (!videoEl.getAttribute('src') && videoEl.dataset.src) {
-        videoEl.src = videoEl.dataset.src;
-      }
+      btns.forEach((b) => b.classList.toggle('active', b === btn));
       const seekAndPlay = () => {
         try { videoEl.currentTime = sec; } catch {}
         videoEl.play().catch(() => {});
         syncActive();
       };
-      if (videoEl.readyState >= 1) seekAndPlay();
-      else videoEl.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+      if (!videoEl.getAttribute('src') && videoEl.dataset.src) {
+        videoEl.preload = 'auto';
+        videoEl.src = videoEl.dataset.src;
+        videoEl.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        videoEl.load();
+        return;
+      }
+      if (videoEl.readyState >= 1) {
+        seekAndPlay();
+      } else {
+        videoEl.preload = 'auto';
+        videoEl.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+        videoEl.load();
+      }
     });
     videoEl.addEventListener('timeupdate', syncActive);
   }
@@ -7471,8 +7481,12 @@ $('run').addEventListener('click', async () => {
   }
   $('wsOpenDemoBtn')?.addEventListener('click', () => {
     if (!demoModal || !demoModalVideo) return;
+    demoModalVideo.preload = 'metadata';
     if (!demoModalVideo.getAttribute('src') && demoModalVideo.dataset.src) {
       demoModalVideo.src = demoModalVideo.dataset.src;
+      demoModalVideo.load();
+    } else if (demoModalVideo.readyState === 0) {
+      demoModalVideo.load();
     }
     demoModal.classList.add('open');
   });
