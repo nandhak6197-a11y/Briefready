@@ -7567,7 +7567,7 @@ $('run').addEventListener('click', async () => {
             ${detailsHtml}
             <div class="viz-stream-status" style="font-size:11.5px;">${useLlmFlag ? `Streaming ${esc(activeModel)} response&hellip;` : 'Generating summary&hellip;'}</div>
             <div class="viz-stream-text"><span class="viz-stream-reply viz-md"></span></div>
-            ${hasImages ? '<div class="meta">Note: Uploaded screenshots are displayed locally; paste any chat text directly to extract verbatim quotes.</div>' : ''}
+            ${hasImages ? '<div class="meta">Note: Attached screenshots were OCR-extracted and PII-masked locally in your browser.</div>' : ''}
           `;
         }
         streamTextEl = agentMsg.querySelector('.viz-stream-reply');
