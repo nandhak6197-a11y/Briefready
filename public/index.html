@@ -4585,7 +4585,7 @@
                         </button>
                         <button type="button" class="viz-menu-item" data-attach-kind="image">
                           <strong>Image / Screenshot</strong>
-                          <span>PNG, JPG, WEBP &mdash; WhatsApp chats, whiteboard notes</span>
+                          <span>PNG, JPG, WEBP &mdash; local on-device OCR + PII masking</span>
                         </button>
                         <button type="button" class="viz-menu-item" data-attach-kind="file">
                           <strong>Data / Chat File</strong>
@@ -6810,15 +6810,19 @@ $('run').addEventListener('click', async () => {
         : `<span class="viz-attach-ext ${badge.cls}">${badge.ico}<span>${esc(att.ext)}</span></span>`;
       const piiLabel = att.piiStatus === 'extracting'
         ? '<span class="btn-spin" style="width:9px;height:9px;" aria-hidden="true"></span><span>Extracting text…</span>'
-        : att.piiStatus === 'masked'
-          ? '<span class="ws-dot-green" aria-hidden="true"></span><span>Masked locally</span>'
-          : att.piiStatus === 'extracted'
-            ? `<span class="ws-dot-green" aria-hidden="true"></span><span>Extracted${att.textSnippet ? ' (' + att.textSnippet.length + ' chars)' : ''}</span>`
-            : att.piiStatus === 'locked'
-              ? '<span class="ws-dot-green" aria-hidden="true"></span><span>Scope Record</span>'
-              : att.piiStatus === 'image-preview'
-                ? '<span class="ws-dot-green" style="background:#f59e0b;" aria-hidden="true"></span><span>Preview only (no OCR)</span>'
-                : '<span class="ws-dot-green" style="background:#f59e0b;" aria-hidden="true"></span><span>No text layer (OCR)</span>';
+        : att.piiStatus === 'ocr-running'
+          ? `<span class="btn-spin" style="width:9px;height:9px;" aria-hidden="true"></span><span>Local OCR${att.ocrPct ? ' ' + att.ocrPct + '%' : '…'}</span>`
+          : att.piiStatus === 'ocr-done'
+            ? `<span class="ws-dot-green" aria-hidden="true"></span><span>OCR + PII masked (${att.textSnippet ? att.textSnippet.length + ' chars' : 'ready'})</span>`
+            : att.piiStatus === 'masked'
+              ? '<span class="ws-dot-green" aria-hidden="true"></span><span>Masked locally</span>'
+              : att.piiStatus === 'extracted'
+                ? `<span class="ws-dot-green" aria-hidden="true"></span><span>Extracted${att.textSnippet ? ' (' + att.textSnippet.length + ' chars)' : ''}</span>`
+                : att.piiStatus === 'locked'
+                  ? '<span class="ws-dot-green" aria-hidden="true"></span><span>Scope Record</span>'
+                  : att.piiStatus === 'image-preview'
+                    ? '<span class="ws-dot-green" style="background:#f59e0b;" aria-hidden="true"></span><span>Preview only (no OCR text)</span>'
+                    : '<span class="ws-dot-green" style="background:#f59e0b;" aria-hidden="true"></span><span>No text layer (OCR)</span>';
       return `
         <div class="viz-attach-chip" title="${esc(att.extractNote || 'Masked locally before send')}">
           ${thumb}
@@ -6855,6 +6859,61 @@ $('run').addEventListener('click', async () => {
     });
   }
 
+  let tesseractLoadPromise = null;
+  function loadTesseract() {
+    if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+      return Promise.resolve(window.Tesseract);
+    }
+    if (tesseractLoadPromise) return tesseractLoadPromise;
+    tesseractLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      s.async = true;
+      const timer = setTimeout(() => {
+        tesseractLoadPromise = null;
+        reject(new Error('OCR engine timed out while loading'));
+      }, 25000);
+      s.onload = () => {
+        clearTimeout(timer);
+        if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+          resolve(window.Tesseract);
+        } else {
+          tesseractLoadPromise = null;
+          reject(new Error('OCR engine unavailable'));
+        }
+      };
+      s.onerror = () => {
+        clearTimeout(timer);
+        tesseractLoadPromise = null;
+        reject(new Error('Failed to load browser OCR engine'));
+      };
+      document.head.appendChild(s);
+    });
+    return tesseractLoadPromise;
+  }
+
+  async function runBrowserImageOcr(file, onProgress) {
+    const Tesseract = await loadTesseract();
+    let lastPct = -1;
+    const result = await Tesseract.recognize(file, 'eng', {
+      logger: (m) => {
+        if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+          const pct = Math.max(1, Math.min(99, Math.round(m.progress * 100)));
+          if (pct !== lastPct) {
+            lastPct = pct;
+            onProgress?.(pct);
+          }
+        }
+      },
+    });
+    const raw = String(result?.data?.text || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return raw;
+  }
+
   async function addFiles(fileList, forcedKind) {
     if (errEl) errEl.textContent = '';
     for (const file of Array.from(fileList || [])) {
@@ -6876,9 +6935,26 @@ $('run').addEventListener('click', async () => {
       let extractNote = '';
       if (isImg) {
         previewUrl = URL.createObjectURL(file);
-        piiStatus = 'image-preview';
-        extractNote = 'Image preview attached — OCR is not bundled server-side; paste chat text or attach PDF/DOCX/TXT for full Span-Lock analysis.';
-        attachments.push({ id, file, kind, name: file.name, size: file.size, ext, previewUrl, textSnippet, piiStatus, extractNote });
+        const att = { id, file, kind, name: file.name, size: file.size, ext, previewUrl, textSnippet: '', piiStatus: 'ocr-running', ocrPct: 0, extractNote: 'Running local on-device browser OCR…' };
+        attachments.push(att);
+        renderAttachments();
+        try {
+          const rawOcr = await runBrowserImageOcr(file, (pct) => {
+            att.ocrPct = pct;
+            renderAttachments();
+          });
+          if (rawOcr && rawOcr.length >= 6) {
+            att.textSnippet = maskLocalPii(rawOcr.slice(0, 9500));
+            att.piiStatus = 'ocr-done';
+            att.extractNote = `Local on-device OCR extracted ${att.textSnippet.length} chars and masked PII locally — image never left your browser.`;
+          } else {
+            att.piiStatus = 'image-preview';
+            att.extractNote = 'Local OCR found no readable text in this image — try a sharper screenshot or paste chat text directly.';
+          }
+        } catch (ocrErr) {
+          att.piiStatus = 'image-preview';
+          att.extractNote = `Local browser OCR unavailable (${ocrErr?.message || 'offline'}) — paste chat text or attach PDF/DOCX/TXT.`;
+        }
         renderAttachments();
       } else if (['TXT', 'MD', 'CSV', 'JSON', 'LOG'].includes(ext)) {
         try {
@@ -7295,8 +7371,8 @@ $('run').addEventListener('click', async () => {
 
   async function runVisualizeTurn(customPrompt, briefTextOverride) {
     const userPrompt = (customPrompt !== undefined ? customPrompt : promptEl.value).trim();
-    if (attachments.some((a) => a.piiStatus === 'extracting')) {
-      toast('Still extracting text from attached document — please wait a second');
+    if (attachments.some((a) => a.piiStatus === 'extracting' || a.piiStatus === 'ocr-running')) {
+      toast('Still extracting text from attachment — please wait a second');
       return;
     }
     const attachedTexts = attachments.filter((a) => a.textSnippet).map((a) => a.textSnippet).join('\n\n');
